@@ -1,8 +1,8 @@
+import json
 import sys
-
 from datetime import datetime
 from statistics import median
-import json
+
 from classes import Account, Instrument, InvestmentDepot, Transaction
 
 if len(sys.argv) == 4:
@@ -84,9 +84,7 @@ fx_rate = Instrument(name='EUR/DKK', ticker='EURDKK=X', currency='DKK')
 live_prices[fx_rate.ticker] = fx_rate.get_live_price()
 
 for depot in account.depots.values():
-    instruments = depot.get_instruments()
-
-    for i in instruments:
+    for i in depot.get_instruments():
         live_prices[i.ticker] = i.get_live_price()
 
 print(account.print_summary_dkk(live_prices))

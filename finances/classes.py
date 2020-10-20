@@ -88,13 +88,13 @@ class InvestmentDepot:
             instruments.add(t.instrument)
 
         return list(instruments)
-    
+
     def get_settled_value_settled_exchange_rate(self):
         return sum(t.get_settled_value_settled_exchange_rate() for t in self.transactions)
-    
+
     def get_settled_value_live_exchange_rate(self, live_exchange_rate: float):
         return sum(t.get_settled_value_live_exchange_rate(live_exchange_rate) for t in self.transactions)
-    
+
     def get_live_value_live_exchange_rate(self, live_prices, live_exchange_rate: float):
         return sum(t.get_live_value_live_exchange_rate(live_prices[t.instrument.ticker], live_exchange_rate) for t in self.transactions)
 
