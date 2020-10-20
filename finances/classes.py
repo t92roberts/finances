@@ -56,6 +56,9 @@ class Transaction:
     def get_settled_value_settled_exchange_rate(self):
         return self.get_settled_value() * self.exchange_rate
 
+    def get_settled_value_live_exchange_rate(self, live_exchange_rate: float):
+        return self.get_settled_value() * live_exchange_rate
+
     def get_live_value(self, live_price: float):
         return self.lots * live_price
 
@@ -85,30 +88,24 @@ class InvestmentDepot:
             instruments.add(t.instrument)
 
         return list(instruments)
-
-    def get_amount_invested(self):
-        return sum(t.get_value() for t in self.transactions)
-
-    def get_amount_invested_dkk(self):  # without FX adjustment
-        return sum(t.get_value_dkk() for t in self.transactions)
-
-    def get_amount_invested_live_exchange_rate(self, live_prices):  # with FX adjustment
-        return sum(t.get_value_todays_money_dkk(live_prices['EURDKK=X']) for t in self.transactions)
-
-    def get_live_value(self, live_prices):
-        return sum(t.lots * live_prices[t.instrument.ticker] for t in self.transactions)
-
-    def get_live_value_dkk(self, live_prices):
-        return sum(t.lots * live_prices[t.instrument.ticker] * live_prices['EURDKK=X'] for t in self.transactions)
+    
+    def get_settled_value_settled_exchange_rate(self):
+        return sum(t.get_settled_value_settled_exchange_rate() for t in self.transactions)
+    
+    def get_settled_value_live_exchange_rate(self, live_exchange_rate: float):
+        return sum(t.get_settled_value_live_exchange_rate(live_exchange_rate) for t in self.transactions)
+    
+    def get_live_value_live_exchange_rate(self, live_prices, live_exchange_rate: float):
+        return sum(t.get_live_value_live_exchange_rate(live_prices[t.instrument.ticker], live_exchange_rate) for t in self.transactions)
 
     def get_summary_dkk(self, live_prices):
-        invested_dkk = self.get_amount_invested_dkk()
+        invested_dkk = self.get_settled_value_settled_exchange_rate()
 
-        invested_todays_dkk = self.get_amount_invested_live_exchange_rate(live_prices)
+        invested_todays_dkk = self.get_settled_value_live_exchange_rate(live_prices['EURDKK=X'])
 
         fx_change = invested_todays_dkk - invested_dkk
 
-        live_value_dkk = self.get_live_value_dkk(live_prices)
+        live_value_dkk = self.get_live_value_live_exchange_rate(live_prices, live_prices['EURDKK=X'])
 
         diff = live_value_dkk - invested_dkk
 
