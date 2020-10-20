@@ -6,21 +6,6 @@ from statistics import median
 from yahoo_fin import stock_info
 
 
-class LivePriceMemoised:
-    def __init__(self, ticker=''):
-        self.ticker = ticker
-        self.live_price = -1.0
-
-    def __str__(self):
-        return self.ticker + ":\t" + str(self.get())
-
-    def get(self):
-        if self.live_price == -1.0:
-            self.live_price = stock_info.get_live_price(self.ticker)
-
-        return self.live_price
-
-
 class Instrument:
     def __init__(self, name='', ticker='', isin='', currency='', growth=0.0):
         self.name = name
@@ -29,19 +14,24 @@ class Instrument:
         self.currency = currency
         self.growth = growth
 
+        self.live_price = -1.0
+
     def __str__(self):
         return '| Name: ' + self.name + " | Ticker: " + self.ticker + " | ISIN: " + self.isin \
             + " | Currency: " + self.currency + " | Growth: " + \
             str(round(100 * self.growth, 2)) + "% |"
 
     def get_live_price(self):
-        return stock_info.get_live_price(self.ticker)
+        if self.live_price == -1.0:
+            self.live_price = stock_info.get_live_price(self.ticker)
+
+        return self.live_price
 
 
 class Transaction:
-    def __init__(self, order="", direction="", depot="", isin="", lots=0, datetime=datetime(9999, 12, 31, 23, 59, 59), price=0.0, exchange_rate=0.0, brokerage=0.0):
+    def __init__(self, order="", direction="", depot="", isin="", lots=0, datetime=datetime(9999, 12, 31, 23, 59, 59), price=0.0, exchange_rate=1.0, brokerage=0.0):
         self.order = order
-        self.direction = direction
+        self.direction = direction.lower()
         self.depot = depot
         self.isin = isin
         self.lots = lots
@@ -52,26 +42,22 @@ class Transaction:
 
         self.instrument: Instrument
 
-        if direction.lower() == "buy":
-            self.value = lots * price
-        elif direction.lower() == "sell":
-            self.value = -lots * price
-
-        self.value_with_costs = self.value + brokerage
-
-        self.value_dkk = self.value * exchange_rate
-        self.value_with_costs_dkk = self.value_dkk + \
-            (brokerage * exchange_rate)
-
     def __str__(self):
         return "| Order: " + self.order + " | Direction: " + self.direction + " | ISIN: " + self.isin \
             + " | Lots: " + str(self.lots) + " | Datetime: " + str(self.datetime) + " | Price: " + str(self.price) \
-            + " | Exchange rate: " + \
-            str(self.exchange_rate) + ", Brokerage: " + \
-            str(self.brokerage) + " |"
+            + " | Exchange rate: " + str(self.exchange_rate) + ", Brokerage: " + str(self.brokerage) + " |"
+
+    def get_value(self):
+        if self.direction in ['buy', 'b', 'køb']:
+            return self.lots * self.price
+        elif self.direction in ['sell', 's', 'sælge']:
+            return -self.lots * self.price
+
+    def get_value_dkk(self):
+        return self.get_value() * self.exchange_rate
 
     def get_value_todays_money_dkk(self, live_prices):
-        return self.value * live_prices['EURDKK=X']
+        return self.get_value() * live_prices['EURDKK=X']
 
     def get_live_value(self, live_price: float):
         return self.lots * live_price
@@ -101,10 +87,10 @@ class InvestmentDepot:
         return list(instruments)
 
     def get_amount_invested(self):
-        return sum(t.value for t in self.transactions)
+        return sum(t.get_value() for t in self.transactions)
 
     def get_amount_invested_dkk(self):  # without FX adjustment
-        return sum(t.value_dkk for t in self.transactions)
+        return sum(t.get_value_dkk() for t in self.transactions)
 
     def get_amount_invested_todays_dkk(self, live_prices):  # with FX adjustment
         return sum(t.get_value_todays_money_dkk(live_prices) for t in self.transactions)

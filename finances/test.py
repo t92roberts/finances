@@ -34,7 +34,3 @@ class TestTransaction(unittest.TestCase):
     def test_value_with_costs_dkk(self):
         self.assertEqual(self.transaction.value_with_costs_dkk, self.lots *
                          self.price * self.exchange_rate + self.brokerage * self.exchange_rate)
-
-
-if __name__ == '__main__':
-    unittest.main()

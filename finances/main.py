@@ -3,7 +3,7 @@ import sys
 from datetime import datetime
 from statistics import median
 import json
-from classes import Account, Instrument, InvestmentDepot, LivePriceMemoised, Transaction
+from classes import Account, Instrument, InvestmentDepot, Transaction
 
 if len(sys.argv) == 4:
     transactions_file = sys.argv[1]
@@ -80,13 +80,13 @@ account = Account(name="Main Account", depots=depots)
 
 #######################################################################################################
 live_prices = {}
-fx_rate = LivePriceMemoised('EURDKK=X')
-live_prices[fx_rate.ticker] = LivePriceMemoised(fx_rate.ticker).get()
+fx_rate = Instrument(name='EUR/DKK', ticker='EURDKK=X', currency='DKK')
+live_prices[fx_rate.ticker] = fx_rate.get_live_price()
 
 for depot in account.depots.values():
     instruments = depot.get_instruments()
 
     for i in instruments:
-        live_prices[i.ticker] = LivePriceMemoised(i.ticker).get()
+        live_prices[i.ticker] = i.get_live_price()
 
 print(account.print_summary_dkk(live_prices))
