@@ -47,20 +47,20 @@ class Transaction:
             + " | Lots: " + str(self.lots) + " | Datetime: " + str(self.datetime) + " | Price: " + str(self.price) \
             + " | Exchange rate: " + str(self.exchange_rate) + ", Brokerage: " + str(self.brokerage) + " |"
 
-    def get_value(self):
+    def get_settled_value(self):
         if self.direction in ['buy', 'b', 'køb']:
             return self.lots * self.price
         elif self.direction in ['sell', 's', 'sælge']:
             return -self.lots * self.price
 
-    def get_value_dkk(self):
-        return self.get_value() * self.exchange_rate
-
-    def get_value_todays_money_dkk(self, live_prices):
-        return self.get_value() * live_prices['EURDKK=X']
+    def get_settled_value_settled_exchange_rate(self):
+        return self.get_settled_value() * self.exchange_rate
 
     def get_live_value(self, live_price: float):
         return self.lots * live_price
+
+    def get_live_value_live_exchange_rate(self, live_price: float, live_exchange_rate: float):
+        return self.get_live_value(live_price) * live_exchange_rate
 
 
 class InvestmentDepot:
@@ -92,8 +92,8 @@ class InvestmentDepot:
     def get_amount_invested_dkk(self):  # without FX adjustment
         return sum(t.get_value_dkk() for t in self.transactions)
 
-    def get_amount_invested_todays_dkk(self, live_prices):  # with FX adjustment
-        return sum(t.get_value_todays_money_dkk(live_prices) for t in self.transactions)
+    def get_amount_invested_live_exchange_rate(self, live_prices):  # with FX adjustment
+        return sum(t.get_value_todays_money_dkk(live_prices['EURDKK=X']) for t in self.transactions)
 
     def get_live_value(self, live_prices):
         return sum(t.lots * live_prices[t.instrument.ticker] for t in self.transactions)
@@ -104,7 +104,7 @@ class InvestmentDepot:
     def get_summary_dkk(self, live_prices):
         invested_dkk = self.get_amount_invested_dkk()
 
-        invested_todays_dkk = self.get_amount_invested_todays_dkk(live_prices)
+        invested_todays_dkk = self.get_amount_invested_live_exchange_rate(live_prices)
 
         fx_change = invested_todays_dkk - invested_dkk
 

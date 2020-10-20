@@ -2,7 +2,7 @@ import sys
 
 import unittest
 from datetime import datetime
-from classes import Account, Instrument, InvestmentDepot, LivePriceMemoised, Transaction
+from classes import Account, Instrument, InvestmentDepot, Transaction
 
 
 class TestTransaction(unittest.TestCase):
@@ -17,20 +17,24 @@ class TestTransaction(unittest.TestCase):
         self.exchange_rate = 3.0
         self.brokerage = 4.0
 
+        self.live_price = 5.0
+        self.live_exchange_rate = 6.0
+
         self.transaction = Transaction(order=self.order, direction=self.direction, depot=self.depot, isin=self.isin, lots=self.lots,
-                                       datetime=self.datetime, price=self.price, exchange_rate=self.exchange_rate, brokerage=self.brokerage)
+                                        datetime=self.datetime, price=self.price, exchange_rate=self.exchange_rate, brokerage=self.brokerage)
 
-    def test_value(self):
-        self.assertEqual(self.transaction.value, self.lots * self.price)
+    def test_get_settled_value(self):
+        self.assertEqual(self.transaction.get_settled_value(),
+                        self.lots * self.price)
 
-    def test_value_with_costs(self):
-        self.assertEqual(self.transaction.value_with_costs,
-                         self.lots * self.price + self.brokerage)
-
-    def test_value_dkk(self):
-        self.assertEqual(self.transaction.value_dkk,
+    def test_get_settled_value_settled_exchange_rate(self):
+        self.assertEqual(self.transaction.get_settled_value_settled_exchange_rate(),
                          self.lots * self.price * self.exchange_rate)
-
-    def test_value_with_costs_dkk(self):
-        self.assertEqual(self.transaction.value_with_costs_dkk, self.lots *
-                         self.price * self.exchange_rate + self.brokerage * self.exchange_rate)
+    
+    def test_get_live_value(self):
+        self.assertEqual(self.transaction.get_live_value(self.live_price),
+                        self.lots * self.live_price)
+    
+    def test_get_live_value_live_exchange_rate(self):
+        self.assertEqual(self.transaction.get_live_value_live_exchange_rate(self.live_price, self.live_exchange_rate),
+        self.lots * self.live_price * self.live_exchange_rate)
