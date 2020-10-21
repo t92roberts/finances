@@ -40,7 +40,7 @@ class Transaction:
         self.exchange_rate = exchange_rate
         self.brokerage = brokerage
 
-        self.instrument: Instrument
+        self.instrument: Instrument = None
 
     def __str__(self):
         return "| Order: " + self.order + " | Direction: " + self.direction + " | ISIN: " + self.isin \
@@ -64,13 +64,15 @@ class Transaction:
 
     def get_live_value_live_exchange_rate(self, live_price: float, live_exchange_rate: float):
         return self.get_live_value(live_price) * live_exchange_rate
+    
+    def set_instrument(self, instrument: Instrument):
+        self.instrument = instrument
 
 
 class InvestmentDepot:
-    def __init__(self, name='', id='', tax_rate=''):
+    def __init__(self, name='', id=''):
         self.name = name
         self.id = id
-        self.tax_rate = tax_rate
 
         self.transactions = []
 
