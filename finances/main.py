@@ -1,9 +1,10 @@
+import json
 import sys
-
 from datetime import datetime
 from statistics import median
-import json
-from classes import Account, Instrument, InvestmentDepot, LivePriceMemoised, Transaction
+import pytz
+
+from classes import Account, Instrument, InvestmentDepot, Transaction
 
 if len(sys.argv) == 4:
     transactions_file = sys.argv[1]
@@ -62,16 +63,15 @@ depots = {}
 for l in lines['depots']:
     name = l['name']
     id = l['id']
-    tax_rate = l['tax_rate']
 
-    depots[name] = InvestmentDepot(name=name, id=id, tax_rate=tax_rate)
+    depots[name] = InvestmentDepot(name=name, id=id)
 
 # Add the instruments to the transactions, and the transactions to the depots
 for d in depots.values():
     for t in transactions.values():
         for i in instruments.values():
             if i.isin == t.isin:
-                t.instrument = i
+                t.set_instrument(i)
 
         if t.depot == d.id:
             d.add_transaction(t)
@@ -79,14 +79,14 @@ for d in depots.values():
 account = Account(name="Main Account", depots=depots)
 
 #######################################################################################################
+print("Run:", datetime.now(pytz.timezone('Europe/Copenhagen')).strftime('%a %d-%m-%Y %H:%M:%S %Z'))
+
 live_prices = {}
-fx_rate = LivePriceMemoised('EURDKK=X')
-live_prices[fx_rate.ticker] = LivePriceMemoised(fx_rate.ticker).get()
+fx_rate = Instrument(name='EUR/DKK', ticker='EURDKK=X', currency='DKK')
+live_prices[fx_rate.ticker] = fx_rate.get_live_price()
 
 for depot in account.depots.values():
-    instruments = depot.get_instruments()
-
-    for i in instruments:
-        live_prices[i.ticker] = LivePriceMemoised(i.ticker).get()
+    for i in depot.get_instruments():
+        live_prices[i.ticker] = i.get_live_price()
 
 print(account.print_summary_dkk(live_prices))
