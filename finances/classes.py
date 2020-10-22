@@ -133,7 +133,7 @@ class InvestmentDepot:
             " (" + str(round(100 * diff_fx_adj_perc, rounding)) + "%)"
 
 
-class Account:
+class InvestmentAccount:
     def __init__(self, name='', depots={}):
         self.name = name
         self.depots = depots
@@ -176,3 +176,13 @@ class Account:
             + " | FX Change: " + str(round(fx_change, rounding)) + " (" + str(round(100 * fx_change_perc, rounding)) + "%)" \
             + " | Gain/Loss (FX adj): " + str(round(diff_fx_adj, rounding)) + \
             " (" + str(round(100 * diff_fx_adj_perc, rounding)) + "%)"
+    
+class CashAccount:
+    def __init__(self, id='', name='', currency='', balance=0.0):
+        self.id = id
+        self.name = name
+        self.currency = currency
+        self.balance = balance
+    
+    def __str__(self):
+        return "ID: " + self.id + " (" + self.name + ") | Balance: " + str(self.balance) + " " + self.currency

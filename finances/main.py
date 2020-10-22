@@ -4,17 +4,33 @@ from datetime import datetime
 from statistics import median
 import pytz
 
-from classes import Account, Instrument, InvestmentDepot, Transaction
+from classes import CashAccount, InvestmentAccount, Instrument, InvestmentDepot, Transaction
 
-if len(sys.argv) == 4:
+if len(sys.argv) == 5:
     transactions_file = sys.argv[1]
     instruments_file = sys.argv[2]
     depots_file = sys.argv[3]
+    cash_account_file = sys.argv[4]
 else:
-    print("Error: requires 'main.py <transactions.json> <instruments.json> <depots.json>'")
+    print("Error: requires 'main.py <transactions.json> <instruments.json> <depots.json> <cash_accounts.json>'")
     exit(0)
 
-# Load and parse transactions into Transaction objects
+# Load and parse the cash accounts
+f = open(cash_account_file)
+lines = json.load(f)
+f.close()
+
+cash_accounts = {}
+
+for l in lines['cash_accounts']:
+    id = l['id']
+    name = l['name']
+    currency = l['currency']
+    balance = l['balance']
+
+    cash_accounts[name] = CashAccount(id=id, name=name, currency=currency, balance=balance)
+
+# Load and parse the transactions into Transaction objects
 f = open(transactions_file)
 lines = json.load(f)
 f.close()
@@ -32,14 +48,13 @@ for l in lines['transactions']:
     exchange_rate = float(l['exchange_rate'])
     brokerage = float(l['brokerage'])
 
-    transactions[order] = Transaction(
-        order, direction, self, isin, lots, datetime, price, exchange_rate, brokerage)
+    transactions[order] = Transaction(order, direction, self, isin, lots, datetime, price, exchange_rate, brokerage)
 
 f = open(instruments_file)
 lines = json.load(f)
 f.close()
 
-# Load and parse instruments into Instrument objects
+# Load and parse the instruments into Instrument objects
 instruments = {}
 
 for l in lines['instruments']:
@@ -50,10 +65,9 @@ for l in lines['instruments']:
     currency = l['currency']
     growth = median(growth)
 
-    instruments[ticker] = Instrument(
-        name=name, isin=isin, ticker=ticker, currency=currency, growth=growth)
+    instruments[ticker] = Instrument(name=name, isin=isin, ticker=ticker, currency=currency, growth=growth)
 
-# Load and parse depots into InvestmentDepot objects
+# Load and parse the depots into InvestmentDepot objects
 f = open(depots_file)
 lines = json.load(f)
 f.close()
@@ -76,7 +90,7 @@ for d in depots.values():
         if t.depot == d.id:
             d.add_transaction(t)
 
-account = Account(name="Main Account", depots=depots)
+account = InvestmentAccount(name="Main Investment Account", depots=depots)
 
 #######################################################################################################
 print("Run:", datetime.now(pytz.timezone('Europe/Copenhagen')).strftime('%a %d-%m-%Y %H:%M:%S %Z'))
