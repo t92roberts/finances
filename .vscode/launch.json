@@ -13,7 +13,8 @@
             "args": [
                 "C:/Users/Tom/OneDrive/Documents/Finances/data/transactions.json",
                 "C:/Users/Tom/OneDrive/Documents/Finances/data/instruments.json",
-                "C:/Users/Tom/OneDrive/Documents/Finances/data/depots.json"
+                "C:/Users/Tom/OneDrive/Documents/Finances/data/depots.json",
+                "C:/Users/Tom/OneDrive/Documents/Finances/data/cash_accounts.json"
             ]
         }
     ]
