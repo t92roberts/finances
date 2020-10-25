@@ -2,6 +2,7 @@ import sys
 from datetime import datetime
 from statistics import median
 import pytz
+from yahoo_fin import stock_info
 import pandas as pd
 
 from classes import CashAccount, InvestmentAccount, Instrument, InvestmentDepot, Transaction
@@ -38,23 +39,17 @@ depots = [InvestmentDepot(name=row['name'], id=row['id']) for index, row in df_d
 for d in depots:
     for t in transactions:
         for i in instruments:
+            i.live_price = i.get_live_price()
+
             if i.isin == t.isin:
-                t.set_instrument(i)
-
+                t.instrument = i
+        
         if t.depot == d.id:
-            d.add_transaction(t)
+            d.transactions.append(t)
 
-account = InvestmentAccount(name="Main Investment Account", depots=depots)
+investment_account = InvestmentAccount(name="Main Investment Account", depots=depots)
 
 #######################################################################################################
 print("Run:", datetime.now(pytz.timezone('Europe/Copenhagen')).strftime('%a %d-%m-%Y %H:%M:%S %Z'))
 
-live_prices = {}
-fx_rate = Instrument(name='EUR/DKK', ticker='EURDKK=X', currency='DKK')
-live_prices[fx_rate.ticker] = fx_rate.get_live_price()
-
-for depot in account.depots:
-    for i in depot.get_instruments():
-        live_prices[i.ticker] = i.get_live_price()
-
-print(account.print_summary_dkk(live_prices))
+print(investment_account.print_summary_dkk(stock_info.get_live_price('EURDKK=X')))
