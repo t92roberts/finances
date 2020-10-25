@@ -6,65 +6,88 @@ from classes import Instrument, InvestmentDepot, Transaction
 
 class TestTransaction(unittest.TestCase):
     def setUp(self):
-        self.instrument = Instrument(name="test_instrument", ticker="test.de", isin="IE123456789", currency="EUR", growth=1.0)
+        # Instrument test data
+        self.instrument_name = "test_instrument"
+        self.ticker = "test.de"
+        self.isin = "IE123456789"
+        self.instrument_currency = "EUR"
+        self.growth = 1.0
+        self.live_price = 2.0
 
-        self.transaction = Transaction(order="0", direction="BUY", depot="12345", isin="IE123456789", lots=1,
-                                        datetime=datetime(2020, 1, 1, 12, 0, 0), price=2.0, exchange_rate=3.0, brokerage=4.0)
+        self.instrument = Instrument(name=self.instrument_name, ticker=self.ticker, isin=self.isin, currency=self.instrument_currency, growth=self.growth)
+        self.instrument.live_price = self.live_price
+
+        # Transaction test data
+        self.order_id = "0"
+        self.direction = "BUY"
+        self.depot = "12345"
+        self.lots = 3
+        self.datetime = datetime(2020, 1, 1, 12, 0, 0)
+        self.price = 4.0
+        self.exchange_rate = 5.0
+        self.brokerage = 6.0
+        self.live_exchange_rate = 7.0
+
+        self.transaction = Transaction(order=self.order_id, direction=self.direction, depot=self.depot, isin=self.isin, lots=self.lots,
+                                        datetime=self.datetime, price=self.price, exchange_rate=self.exchange_rate, brokerage=self.brokerage)
+        
+        self.transaction.instrument = self.instrument
 
     def test_get_settled_value(self):
-        self.assertEqual(self.transaction.get_settled_value(), 1 * 2.0)
+        self.assertEqual(self.transaction.get_settled_value(), self.lots * self.price)
+    
+    def test_get_live_value(self):
+        self.assertEqual(self.transaction.get_live_value(), self.lots * self.live_price)
 
     def test_get_settled_value_settled_exchange_rate(self):
-        self.assertEqual(self.transaction.get_settled_value_settled_exchange_rate(), 1 * 2.0 * 3.0)
+        self.assertEqual(self.transaction.get_settled_value_settled_exchange_rate(), self.lots * self.price * self.exchange_rate)
 
     def test_get_settled_value_live_exchange_rate(self):
-        self.assertEqual(self.transaction.get_settled_value_live_exchange_rate(live_exchange_rate=5.0), 1 * 2.0 * 5.0)
-
-    def test_get_live_value(self):
-        self.assertEqual(self.transaction.get_live_value(live_price=6.0), 1 * 6.0)
+        self.assertEqual(self.transaction.get_settled_value_live_exchange_rate(self.live_exchange_rate), self.lots * self.price * self.live_exchange_rate)
     
     def test_get_live_value_live_exchange_rate(self):
-        self.assertEqual(self.transaction.get_live_value_live_exchange_rate(live_price=6.0, live_exchange_rate=5.0),
-                        1 * 6.0 * 5.0)
-    
-    def test_set_instrument(self):
-        self.assertIsNone(self.transaction.instrument)
-        self.transaction.set_instrument(self.instrument)
-        self.assertEqual(self.transaction.instrument, self.instrument)
+        self.assertEqual(self.transaction.get_live_value_live_exchange_rate(self.live_exchange_rate), self.lots * self.live_price * self.live_exchange_rate)
 
 
 class TestInvestmentDepot(unittest.TestCase):
     def setUp(self):
-        self.instrument = Instrument(name="test_instrument", ticker="test.de", isin="IE123456789", currency="EUR", growth=1.0)
+        # Instrument test data
+        self.instrument_name = "test_instrument"
+        self.ticker = "test.de"
+        self.isin = "IE123456789"
+        self.instrument_currency = "EUR"
+        self.growth = 1.0
+        self.live_price = 2.0
 
-        self.transaction = Transaction(order="0", direction="BUY", depot="12345", isin="IE123456789", lots=1,
-                                        datetime=datetime(2020, 1, 1, 12, 0, 0), price=2.0, exchange_rate=3.0, brokerage=4.0)
+        self.instrument = Instrument(name=self.instrument_name, ticker=self.ticker, isin=self.isin, currency=self.instrument_currency, growth=self.growth)
+        self.instrument.live_price = self.live_price
 
-        self.depot = InvestmentDepot(name="test_depot", id="12345")
+        # Transaction test data
+        self.order_id = "0"
+        self.direction = "BUY"
+        self.depot = "12345"
+        self.lots = 3
+        self.datetime = datetime(2020, 1, 1, 12, 0, 0)
+        self.price = 4.0
+        self.exchange_rate = 5.0
+        self.brokerage = 6.0
+        self.live_exchange_rate = 7.0
 
-    def test_add_transaction(self):
-        self.assertListEqual(self.depot.transactions, [])
+        self.transaction = Transaction(order=self.order_id, direction=self.direction, depot=self.depot, isin=self.isin, lots=self.lots,
+                                        datetime=self.datetime, price=self.price, exchange_rate=self.exchange_rate, brokerage=self.brokerage)
+        
+        self.transaction.instrument = self.instrument
 
-        self.depot.add_transaction(self.transaction)
-        self.assertListEqual(self.depot.transactions, [self.transaction])
-
-    def test_get_instruments(self):
-        self.assertListEqual(self.depot.transactions, [])
-        self.assertIsNone(self.transaction.instrument)
-
-        self.transaction.set_instrument(self.instrument)
-        self.depot.add_transaction(self.transaction)
-        self.assertListEqual(self.depot.get_instruments(), [self.instrument])
+        self.depot = InvestmentDepot(name="test_depot", id=self.depot)
     
     def test_get_settled_value_settled_exchange_rate(self):
-        self.depot.add_transaction(self.transaction)
-        self.assertEqual(self.depot.get_settled_value_settled_exchange_rate(), 1 * 2.0 * 3.0)
+        self.depot.transactions.append(self.transaction)
+        self.assertEqual(self.depot.get_settled_value_settled_exchange_rate(), self.lots * self.price * self.exchange_rate)
 
     def test_get_settled_value_live_exchange_rate(self):
-        self.depot.add_transaction(self.transaction)
-        self.assertEqual(self.depot.get_settled_value_live_exchange_rate(live_exchange_rate=4.0), 1 * 2.0 * 4.0)
+        self.depot.transactions.append(self.transaction)
+        self.assertEqual(self.depot.get_settled_value_live_exchange_rate(self.live_exchange_rate), self.lots * self.price * self.live_exchange_rate)
 
     def test_get_live_value_live_exchange_rate(self):
-        self.transaction.set_instrument(self.instrument)
-        self.depot.add_transaction(self.transaction)
-        self.assertEqual(self.depot.get_live_value_live_exchange_rate(live_prices={self.instrument.ticker: 5.0}, live_exchange_rate=4.0), 1 * 5.0 * 4.0)
+        self.depot.transactions.append(self.transaction)
+        self.assertEqual(self.depot.get_live_value_live_exchange_rate(self.live_exchange_rate), self.lots * self.live_price * self.live_exchange_rate)
