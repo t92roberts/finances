@@ -43,9 +43,10 @@ class Transaction:
         self.instrument: Instrument = None
 
     def __str__(self):
-        return "| Order: " + self.order + " | Direction: " + self.direction + " | ISIN: " + self.isin \
-            + " | Lots: " + str(self.lots) + " | Datetime: " + str(self.datetime) + " | Price: " + str(self.price) \
-            + " | Exchange rate: " + str(self.exchange_rate) + ", Brokerage: " + str(self.brokerage) + " |"
+        return "| Order: " + str(self.order) + " | Direction: " + str(self.direction) + " | Depot: " + str(self.depot) \
+            + " | ISIN: " + str(self.isin) + " | Lots: " + str(self.lots) + " | Datetime: " + str(self.datetime) \
+            + " | Price: " + str(self.price) + " | Exchange rate: " + str(self.exchange_rate) + ", Brokerage: " \
+            + str(self.brokerage) + " |"
 
     def get_settled_value(self):
         if self.direction in ['buy', 'b', 'køb']:
@@ -77,8 +78,7 @@ class InvestmentDepot:
         self.transactions = []
 
     def __str__(self):
-        return "| Name: " + self.name + " | ID: " + self.id + " | Tax Rate: " + self.tax_rate \
-            + " | Transactions: " + str(len(self.transactions)) + " |"
+        return "| Name: " + str(self.name) + " | ID: " + str(self.id) + " | Tax Rate: " + " | Transactions: " + str(len(self.transactions)) + " |"
 
     def add_transaction(self, transaction: Transaction):
         self.transactions.append(transaction)
@@ -144,7 +144,7 @@ class InvestmentAccount:
         total_fx_change = 0
         total_live_value_dkk = 0
 
-        for depot in self.depots.values():
+        for depot in self.depots:
             print(depot.print_summary_dkk(live_prices=live_prices))
 
             invested_dkk, invested_todays_dkk, fx_change, fx_change_perc, live_value_dkk, diff, diff_perc, diff_fx_adj, diff_fx_adj_perc = depot.get_summary_dkk(
@@ -185,4 +185,4 @@ class CashAccount:
         self.balance = balance
     
     def __str__(self):
-        return "ID: " + self.id + " (" + self.name + ") | Balance: " + str(self.balance) + " " + self.currency
+        return "| ID: " + str(self.id) + " (" + str(self.name) + ") | Balance: " + str(self.balance) + " " + str(self.currency) + " |"
