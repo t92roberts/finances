@@ -1,9 +1,9 @@
-import json
 import sys
 from datetime import datetime
 from statistics import median
 import pytz
 from yahoo_fin import stock_info
+import pandas as pd
 
 from classes import CashAccount, InvestmentAccount, Instrument, InvestmentDepot, Transaction
 
@@ -13,78 +13,32 @@ if len(sys.argv) == 5:
     depots_file = sys.argv[3]
     cash_account_file = sys.argv[4]
 else:
-    print("Error: requires 'main.py <transactions.json> <instruments.json> <depots.json> <cash_accounts.json>'")
+    print("Error: requires 'main.py <transactions.csv> <instruments.csv> <depots.csv> <cash_accounts.csv>'")
     exit(0)
 
-# Load and parse the cash accounts
-f = open(cash_account_file)
-lines = json.load(f)
-f.close()
-
-cash_accounts = {}
-
-for l in lines['cash_accounts']:
-    id = l['id']
-    name = l['name']
-    currency = l['currency']
-    balance = l['balance']
-
-    cash_accounts[name] = CashAccount(id=id, name=name, currency=currency, balance=balance)
-
 # Load and parse the transactions into Transaction objects
-f = open(transactions_file)
-lines = json.load(f)
-f.close()
-
-transactions = {}
-
-for l in lines['transactions']:
-    order = l['order']
-    direction = l['direction']
-    self = l['depot']
-    isin = l['isin']
-    lots = int(l['lots'])
-    datetime = datetime.strptime(l['datetime'], '%d-%m-%Y %H:%M:%S')
-    price = float(l['price'])
-    exchange_rate = float(l['exchange_rate'])
-    brokerage = float(l['brokerage'])
-
-    transactions[order] = Transaction(order, direction, self, isin, lots, datetime, price, exchange_rate, brokerage)
-
-f = open(instruments_file)
-lines = json.load(f)
-f.close()
+df_transactions = pd.read_csv(transactions_file)
+transactions = [Transaction(
+        order=row['order'], direction=row['direction'], depot=row['depot'], isin=row['isin'],
+        lots=row['lots'], datetime=row['datetime'], price=row['price'],
+        exchange_rate=row['exchange_rate'], brokerage=row['brokerage']) for index, row in df_transactions.iterrows()]
 
 # Load and parse the instruments into Instrument objects
-instruments = {}
+df_instruments = pd.read_csv(instruments_file)
+instruments = [Instrument(name=row['name'], isin=row['isin'], ticker=row['ticker'], currency=row['currency'], growth=row['growth']) for index, row in df_instruments.iterrows()]
 
-for l in lines['instruments']:
-    name = l['name']
-    isin = l['isin']
-    ticker = l['ticker']
-    growth = l['growth']
-    currency = l['currency']
-    growth = median(growth)
-
-    instruments[ticker] = Instrument(name=name, isin=isin, ticker=ticker, currency=currency, growth=growth)
+# Load and parse the cash accounts
+df_cash_acccounts = pd.read_csv(cash_account_file)
+cash_accounts = [CashAccount(id=row['id'], name=row['name'], currency=row['currency'], balance=row['balance']) for index, row in df_cash_acccounts.iterrows()]
 
 # Load and parse the depots into InvestmentDepot objects
-f = open(depots_file)
-lines = json.load(f)
-f.close()
-
-depots = {}
-
-for l in lines['depots']:
-    name = l['name']
-    id = l['id']
-
-    depots[name] = InvestmentDepot(name=name, id=id)
+df_depots = pd.read_csv(depots_file)
+depots = [InvestmentDepot(name=row['name'], id=row['id']) for index, row in df_depots.iterrows()]
 
 # Add the instruments to the transactions, and the transactions to the depots
-for d in depots.values():
-    for t in transactions.values():
-        for i in instruments.values():
+for d in depots:
+    for t in transactions:
+        for i in instruments:
             i.live_price = i.get_live_price()
 
             if i.isin == t.isin:
