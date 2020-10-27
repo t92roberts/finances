@@ -5,7 +5,7 @@ import pytz
 from yahoo_fin import stock_info
 import pandas as pd
 
-from classes import CashAccount, InvestmentAccount, Instrument, InvestmentDepot, Transaction
+from classes import CashAccount, InvestmentAccount, Instrument, InvestmentDepot, Portfolio, Transaction
 
 if len(sys.argv) == 5:
     transactions_file = sys.argv[1]
@@ -49,8 +49,12 @@ for d in depots:
 
 investment_account = InvestmentAccount(name="Main Investment Account", depots=depots)
 
+portfolio = Portfolio(name='Test')
+portfolio.cash_accounts = cash_accounts
+portfolio.investment_accounts.append(investment_account)
+
 #######################################################################################################
 print("Run:", datetime.now(pytz.timezone('Europe/Copenhagen')).strftime('%a %d-%m-%Y %H:%M:%S %Z'))
 
 live_fx_rate = stock_info.get_live_price('EURDKK=X')
-print(investment_account.print_summary_dkk(live_fx_rate, 2))
+print(portfolio.print_summary(live_fx_rate, 2))

@@ -52,10 +52,16 @@ class TestTransaction(unittest.TestCase):
             )
 
     def test_get_settled_value_live_exchange_rate(self):
-        self.assertEqual(self.transaction.get_settled_value_live_exchange_rate(self.live_exchange_rate), self.lots * self.price * self.live_exchange_rate)
+        self.assertEqual(
+            self.transaction.get_settled_value_live_exchange_rate(self.live_exchange_rate),
+            self.lots * self.price * self.live_exchange_rate
+            )
     
     def test_get_live_value_live_exchange_rate(self):
-        self.assertEqual(self.transaction.get_live_value_live_exchange_rate(self.live_exchange_rate), self.lots * self.live_price * self.live_exchange_rate)
+        self.assertEqual(
+            self.transaction.get_live_value_live_exchange_rate(self.live_exchange_rate),
+            self.lots * self.live_price * self.live_exchange_rate
+            )
 
 
 class TestInvestmentDepot(unittest.TestCase):
