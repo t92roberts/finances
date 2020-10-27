@@ -33,14 +33,23 @@ class TestTransaction(unittest.TestCase):
         
         self.transaction.instrument = self.instrument
 
-    def test_get_settled_value(self):
-        self.assertEqual(self.transaction.get_settled_value(), self.lots * self.price)
+    def test_settled_value(self):
+        self.assertEqual(
+            self.transaction.settled_value,
+            self.lots * self.price
+            )
+    
+    def test_settled_value_settled_exchange_rate(self):
+        self.assertEqual(
+            self.transaction.settled_value_settled_exchange_rate,
+            self.lots * self.price * self.exchange_rate
+            )
     
     def test_get_live_value(self):
-        self.assertEqual(self.transaction.get_live_value(), self.lots * self.live_price)
-
-    def test_get_settled_value_settled_exchange_rate(self):
-        self.assertEqual(self.transaction.get_settled_value_settled_exchange_rate(), self.lots * self.price * self.exchange_rate)
+        self.assertEqual(
+            self.transaction.get_live_value(),
+            self.lots * self.live_price
+            )
 
     def test_get_settled_value_live_exchange_rate(self):
         self.assertEqual(self.transaction.get_settled_value_live_exchange_rate(self.live_exchange_rate), self.lots * self.price * self.live_exchange_rate)
@@ -82,12 +91,24 @@ class TestInvestmentDepot(unittest.TestCase):
     
     def test_get_settled_value_settled_exchange_rate(self):
         self.depot.transactions.append(self.transaction)
-        self.assertEqual(self.depot.get_settled_value_settled_exchange_rate(), self.lots * self.price * self.exchange_rate)
+
+        self.assertEqual(
+            self.depot.get_settled_value_settled_exchange_rate(),
+            self.lots * self.price * self.exchange_rate
+            )
 
     def test_get_settled_value_live_exchange_rate(self):
         self.depot.transactions.append(self.transaction)
-        self.assertEqual(self.depot.get_settled_value_live_exchange_rate(self.live_exchange_rate), self.lots * self.price * self.live_exchange_rate)
+
+        self.assertEqual(
+            self.depot.get_settled_value_live_exchange_rate(self.live_exchange_rate),
+            self.lots * self.price * self.live_exchange_rate
+            )
 
     def test_get_live_value_live_exchange_rate(self):
         self.depot.transactions.append(self.transaction)
-        self.assertEqual(self.depot.get_live_value_live_exchange_rate(self.live_exchange_rate), self.lots * self.live_price * self.live_exchange_rate)
+
+        self.assertEqual(
+            self.depot.get_live_value_live_exchange_rate(self.live_exchange_rate),
+            self.lots * self.live_price * self.live_exchange_rate
+            )
