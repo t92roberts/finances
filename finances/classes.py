@@ -139,8 +139,6 @@ class InvestmentAccount:
         total_live_value_dkk = 0
 
         for depot in self.depots:
-            print(depot.print_summary_dkk(live_fx_rate))
-
             invested_dkk, invested_todays_dkk, fx_change, fx_change_perc, live_value_dkk, diff, diff_perc, diff_fx_adj, diff_fx_adj_perc = depot.get_summary_dkk(live_fx_rate)
 
             total_invested_dkk += invested_dkk
@@ -158,6 +156,9 @@ class InvestmentAccount:
         return total_invested_dkk, total_invested_todays_dkk, total_fx_change, total_fx_change_perc, total_live_value_dkk, total_diff, total_diff_perc, total_diff_fx_adj, total_diff_fx_adj_perc
 
     def print_summary_dkk(self, live_fx_rate=1.0, rounding=2):
+        for depot in self.depots:
+            print(depot.print_summary_dkk(live_fx_rate=live_fx_rate, rounding=rounding))
+        
         invested_dkk, invested_todays_dkk, fx_change, fx_change_perc, live_value_dkk, diff, diff_perc, diff_fx_adj, diff_fx_adj_perc = self.get_summary_dkk(live_fx_rate)
 
         return "\n" + self.name + " (total)" \

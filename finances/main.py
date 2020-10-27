@@ -52,4 +52,5 @@ investment_account = InvestmentAccount(name="Main Investment Account", depots=de
 #######################################################################################################
 print("Run:", datetime.now(pytz.timezone('Europe/Copenhagen')).strftime('%a %d-%m-%Y %H:%M:%S %Z'))
 
-print(investment_account.print_summary_dkk(stock_info.get_live_price('EURDKK=X')))
+live_fx_rate = stock_info.get_live_price('EURDKK=X')
+print(investment_account.print_summary_dkk(live_fx_rate, 2))
