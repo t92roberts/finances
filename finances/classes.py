@@ -7,25 +7,17 @@ from yahoo_fin import stock_info
 
 
 class Instrument:
-    def __init__(self, name='', ticker='', isin='', currency='', growth=0.0):
+    def __init__(self, name='', ticker='', isin='', currency='', live_price=-1.0):
         self.name = name
         self.ticker = ticker
         self.isin = isin
         self.currency = currency
-        self.growth = growth
-
-        self.live_price = -1.0
+        self.live_price = live_price
 
     def __str__(self):
         return '| Name: ' + self.name + " | Ticker: " + self.ticker + " | ISIN: " + self.isin \
             + " | Currency: " + self.currency + " | Growth: " + \
             str(round(100 * self.growth, 2)) + "% |"
-
-    def get_live_price(self):
-        if self.live_price == -1.0:
-            self.live_price = stock_info.get_live_price(self.ticker)
-
-        return self.live_price
 
 
 class Transaction:
@@ -55,13 +47,19 @@ class Transaction:
             + str(self.brokerage) + " |"
 
     def get_live_value(self):
-        return self.lots * self.instrument.live_price
+        try:
+            return self.lots * self.live_price
+        except AttributeError:
+            print(self.isin + " has no live price")
 
     def get_settled_value_live_exchange_rate(self, live_exchange_rate: float):
         return self.settled_value * live_exchange_rate
 
     def get_live_value_live_exchange_rate(self, live_exchange_rate: float):
-        return self.get_live_value() * live_exchange_rate
+        try:
+            return self.lots * self.live_price * live_exchange_rate
+        except AttributeError:
+            print(self.isin + " has no live price")
 
 
 class InvestmentDepot:
@@ -73,14 +71,6 @@ class InvestmentDepot:
 
     def __str__(self):
         return "| Name: " + str(self.name) + " | ID: " + str(self.id) + " | Tax Rate: " + " | Transactions: " + str(len(self.transactions)) + " |"
-
-    def get_instruments(self):
-        instruments = set()
-
-        for t in self.transactions:
-            instruments.add(t.instrument)
-
-        return list(instruments)
 
     def get_settled_value_settled_exchange_rate(self):
         return sum(t.settled_value_settled_exchange_rate for t in self.transactions)

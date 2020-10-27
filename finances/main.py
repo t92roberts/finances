@@ -8,13 +8,19 @@ import pandas as pd
 from classes import CashAccount, InvestmentAccount, Instrument, InvestmentDepot, Portfolio, Transaction
 
 if len(sys.argv) == 5:
-    transactions_file = sys.argv[1]
-    instruments_file = sys.argv[2]
+    instruments_file = sys.argv[1]
+    transactions_file = sys.argv[2]
     depots_file = sys.argv[3]
     cash_account_file = sys.argv[4]
 else:
-    print("Error: requires 'main.py <transactions.csv> <instruments.csv> <depots.csv> <cash_accounts.csv>'")
+    print("Error: requires 'main.py <instruments.csv> <transactions.csv> <depots.csv> <cash_accounts.csv>'")
     exit(0)
+
+# Load and parse the instruments into Instrument objects
+df_instruments = pd.read_csv(instruments_file)
+instruments = [Instrument(name=row['name'], isin=row['isin'], ticker=row['ticker'],
+    currency=row['currency'], live_price=stock_info.get_live_price(row['ticker']))
+    for index, row in df_instruments.iterrows()]
 
 # Load and parse the transactions into Transaction objects
 df_transactions = pd.read_csv(transactions_file)
@@ -22,10 +28,6 @@ transactions = [Transaction(
         order=row['order'], direction=row['direction'], depot=row['depot'], isin=row['isin'],
         lots=row['lots'], datetime=row['datetime'], price=row['price'],
         exchange_rate=row['exchange_rate'], brokerage=row['brokerage']) for index, row in df_transactions.iterrows()]
-
-# Load and parse the instruments into Instrument objects
-df_instruments = pd.read_csv(instruments_file)
-instruments = [Instrument(name=row['name'], isin=row['isin'], ticker=row['ticker'], currency=row['currency'], growth=row['growth']) for index, row in df_instruments.iterrows()]
 
 # Load and parse the cash accounts
 df_cash_acccounts = pd.read_csv(cash_account_file)
@@ -39,10 +41,8 @@ depots = [InvestmentDepot(name=row['name'], id=row['id']) for index, row in df_d
 for d in depots:
     for t in transactions:
         for i in instruments:
-            i.live_price = i.get_live_price()
-
             if i.isin == t.isin:
-                t.instrument = i
+                t.live_price = i.live_price
         
         if t.depot == d.id:
             d.transactions.append(t)
