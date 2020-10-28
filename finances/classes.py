@@ -261,15 +261,6 @@ class Portfolio:
         self.cash_accounts = []
         self.investment_accounts = []
 
-    def cash_values(self):
-        cash_values = defaultdict(float)
-
-        for cash_account in self.cash_accounts:
-            for key, value in cash_account.cash_values().items():
-                cash_values[key] += value
-
-        return cash_values
-
     def instrument_values(self):
         instrument_values = defaultdict(lambda: defaultdict(float))
 
@@ -319,7 +310,7 @@ class Portfolio:
 
         return output
 
-    def total_values(self):
+    def total_instrument_values(self):
         total_values = defaultdict(float)
 
         instrument_values = self.instrument_values()
@@ -330,8 +321,8 @@ class Portfolio:
 
         return total_values
 
-    def print_total_values(self, rounding=2):
-        total_values = self.total_values()
+    def print_total_instrument_values(self, rounding=2):
+        total_values = self.total_instrument_values()
 
         total_values['fx_change_perc'] = total_values['fx_change'] / \
             total_values['invested']
@@ -354,11 +345,69 @@ class Portfolio:
 
         return output
 
+    def cash_values(self):
+        cash_values = defaultdict(float)
+
+        for cash_account in self.cash_accounts:
+            for key, value in cash_account.cash_values().items():
+                cash_values[key] += value
+
+        return cash_values
+
     def print_cash_values(self, rounding=2):
         output = "\n" + self.name + " (cash)"
 
         for key, value in self.cash_values().items():
             output += \
                 "\n| Value: " + str(round(value, rounding)) + " " + key
+
+        return output
+
+    def net_worth(self):
+        net_worth = 0
+
+        instrument_values = self.total_instrument_values()
+        cash_values = self.cash_values()
+
+        net_worth += instrument_values['live_value']
+
+        for key, value in cash_values.items():
+            net_worth += value
+
+        return net_worth
+
+    def asset_allocation(self):
+        assets = defaultdict(float)
+        total = 0
+
+        instrument_values = self.instrument_values()
+
+        for instrument, values in instrument_values.items():
+            assets[instrument] += values['live_value']
+            total += values['live_value']
+
+        cash_values = self.cash_values()
+
+        for currency, value in cash_values.items():
+            assets[currency] += value
+            total += value
+
+        allocations = {}
+
+        for key, value in assets.items():
+            allocations[key] = (value, value / total)
+
+        return allocations
+
+    def print_asset_allocation(self, rounding=2):
+        allocations = self.asset_allocation()
+
+        output = "\nAsset allocation:"
+
+        for asset, value_tuple in allocations.items():
+            value, allocation = value_tuple
+            output += "\n" + asset + ": " + \
+                str(round(value, rounding)) + \
+                " (" + str(round(100 * allocation, rounding)) + "%)"
 
         return output

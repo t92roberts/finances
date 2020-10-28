@@ -83,18 +83,31 @@ portfolio.investment_accounts.append(investment_account)
 print("Run:", datetime.now(pytz.timezone('Europe/Copenhagen')
                            ).strftime('%a %d-%m-%Y %H:%M:%S %Z'))
 
+print("\nDepot instrument values =====================================================================")
 for d in depots:
     print(d.print_instrument_values())
 
-print(investment_account.print_instrument_values())
-print(portfolio.print_instrument_values())
-
-print("============================================================================================")
-
+print("\nDepot total values ==========================================================================")
 for d in depots:
     print(d.print_total_values())
 
-print(investment_account.print_total_values())
-print(portfolio.print_total_values())
+print("\nInvestment Account instrument values ========================================================")
+print(investment_account.print_instrument_values())
 
+print("\nInvestment Account total values =============================================================")
+print(investment_account.print_total_values())
+
+print("\nPortfolio instrument values =================================================================")
+print(portfolio.print_instrument_values())
+
+print("\nPortfolio total instrument values ===========================================================")
+print(portfolio.print_total_instrument_values())
+
+print("\nPortfolio cash values =======================================================================")
 print(portfolio.print_cash_values())
+
+print("\nPortfolio asset allocation ==================================================================")
+print(portfolio.print_asset_allocation())
+
+print("\nPortfolio net worth =========================================================================")
+print("\nNet worth: " + str(round(portfolio.net_worth(), 2)) + " DKK")
