@@ -11,8 +11,8 @@
             "program": "${file}",
             "console": "integratedTerminal",
             "args": [
-                "C:/Users/Tom/OneDrive/Documents/Finances/data/transactions.csv",
                 "C:/Users/Tom/OneDrive/Documents/Finances/data/instruments.csv",
+                "C:/Users/Tom/OneDrive/Documents/Finances/data/transactions.csv",
                 "C:/Users/Tom/OneDrive/Documents/Finances/data/depots.csv",
                 "C:/Users/Tom/OneDrive/Documents/Finances/data/cash_accounts.csv"
             ]
