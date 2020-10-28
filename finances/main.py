@@ -89,6 +89,8 @@ for d in depots:
 print(investment_account.print_instrument_values())
 print(portfolio.print_instrument_values())
 
+print("============================================================================================")
+
 for d in depots:
     print(d.print_total_values())
 
