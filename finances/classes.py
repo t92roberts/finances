@@ -18,9 +18,9 @@ class Instrument:
 
 class Transaction:
     def __init__(self,
-        order="", direction="", depot="", isin="", ticker="", lots=0, datetime=datetime(9999, 12, 31, 23, 59, 59),
-        price=0.0, currency="", live_price=0.0,
-        exchange_rate=1.0, live_exchange_rate=1.0, brokerage=0.0):
+                 order="", direction="", depot="", isin="", ticker="", lots=0, datetime=datetime(9999, 12, 31, 23, 59, 59),
+                 price=0.0, currency="", live_price=0.0,
+                 exchange_rate=1.0, live_exchange_rate=1.0, brokerage=0.0):
         self.order = order
         self.direction = direction
         self.depot = depot
@@ -48,7 +48,7 @@ class Transaction:
         self.settled_value_live_exchange_rate = self.settled_value * self.live_exchange_rate
 
         self.live_value_live_exchange_rate = self.live_value * self.live_exchange_rate
-    
+
     def __str__(self):
         return self.direction + " " + str(self.lots) + " * " + self.ticker + " @ " + str(self.price) + " " + self.currency + " (" + str(self.settled_value) + ") on " + str(self.datetime)
 
@@ -65,7 +65,7 @@ class InvestmentDepot:
 
     def instrument_values(self):
         instrument_values = defaultdict(lambda: defaultdict(float))
-        
+
         for t in self.transactions:
             key = t.instrument.name
 
@@ -84,7 +84,7 @@ class InvestmentDepot:
 
             diff_fx_adj = diff + fx_change
             instrument_values[key]['diff_fx_adj'] += diff_fx_adj
-        
+
         return instrument_values
 
     def print_instrument_values(self, rounding=2):
@@ -93,9 +93,12 @@ class InvestmentDepot:
         output = "\n" + self.id + " (" + self.name + ")"
 
         for key in instrument_values.keys():
-            instrument_values[key]['fx_change_perc'] = instrument_values[key]['fx_change'] / instrument_values[key]['invested']
-            instrument_values[key]['diff_perc'] = instrument_values[key]['diff'] / instrument_values[key]['invested']
-            instrument_values[key]['diff_fx_adj_perc'] = instrument_values[key]['diff_fx_adj'] / instrument_values[key]['live_value']
+            instrument_values[key]['fx_change_perc'] = instrument_values[key]['fx_change'] / \
+                instrument_values[key]['invested']
+            instrument_values[key]['diff_perc'] = instrument_values[key]['diff'] / \
+                instrument_values[key]['invested']
+            instrument_values[key]['diff_fx_adj_perc'] = instrument_values[key]['diff_fx_adj'] / \
+                instrument_values[key]['live_value']
 
             output += \
                 "\n\n" + key + \
@@ -105,13 +108,14 @@ class InvestmentDepot:
                 + "\n| Invested (FX adj): " + str(round(instrument_values[key]['invested_todays_money'], rounding)) \
                 + " | FX Change: " + str(round(instrument_values[key]['fx_change'], rounding)) + " (" + str(round(100 * instrument_values[key]['fx_change_perc'], rounding)) + "%)" \
                 + " | Gain/Loss (FX adj): " + str(round(instrument_values[key]['diff_fx_adj'], rounding)) + \
-                " (" + str(round(100 * instrument_values[key]['diff_fx_adj_perc'], rounding)) + "%)"
-        
+                " (" + str(round(100 *
+                                 instrument_values[key]['diff_fx_adj_perc'], rounding)) + "%)"
+
         return output
-    
+
     def total_values(self):
         total_values = defaultdict(float)
-        
+
         instrument_values = self.instrument_values()
 
         for values in instrument_values.values():
@@ -119,13 +123,16 @@ class InvestmentDepot:
                 total_values[key] += value
 
         return total_values
-    
+
     def print_total_values(self, rounding=2):
         total_values = self.total_values()
 
-        total_values['fx_change_perc'] = total_values['fx_change'] / total_values['invested']
-        total_values['diff_perc'] = total_values['diff'] / total_values['invested']
-        total_values['diff_fx_adj_perc'] = total_values['diff_fx_adj'] / total_values['live_value']
+        total_values['fx_change_perc'] = total_values['fx_change'] / \
+            total_values['invested']
+        total_values['diff_perc'] = total_values['diff'] / \
+            total_values['invested']
+        total_values['diff_fx_adj_perc'] = total_values['diff_fx_adj'] / \
+            total_values['live_value']
 
         output = "\n\n" + self.id + " (" + self.name + ")"
 
@@ -136,18 +143,20 @@ class InvestmentDepot:
             + "\n| Invested (FX adj): " + str(round(total_values['invested_todays_money'], rounding)) \
             + " | FX Change: " + str(round(total_values['fx_change'], rounding)) + " (" + str(round(100 * total_values['fx_change_perc'], rounding)) + "%)" \
             + " | Gain/Loss (FX adj): " + str(round(total_values['diff_fx_adj'], rounding)) + \
-            " (" + str(round(100 * total_values['diff_fx_adj_perc'], rounding)) + "%)"
-        
+            " (" + str(round(100 *
+                             total_values['diff_fx_adj_perc'], rounding)) + "%)"
+
         return output
+
 
 class InvestmentAccount:
     def __init__(self, name='', depots={}):
         self.name = name
         self.depots = depots
-    
+
     def instrument_values(self):
         instrument_values = defaultdict(lambda: defaultdict(float))
-        
+
         for depot in self.depots:
             depot_instrument_values = depot.instrument_values()
 
@@ -158,7 +167,7 @@ class InvestmentAccount:
                 instrument_values[key]['fx_change'] += depot_instrument_values[key]['fx_change']
                 instrument_values[key]['diff'] += depot_instrument_values[key]['diff']
                 instrument_values[key]['diff_fx_adj'] += depot_instrument_values[key]['diff_fx_adj']
-        
+
         return instrument_values
 
     def print_instrument_values(self, rounding=2):
@@ -173,9 +182,12 @@ class InvestmentAccount:
         output = "\n" + self.name
 
         for key in instrument_values.keys():
-            instrument_values[key]['fx_change_perc'] = instrument_values[key]['fx_change'] / instrument_values[key]['invested']
-            instrument_values[key]['diff_perc'] = instrument_values[key]['diff'] / instrument_values[key]['invested']
-            instrument_values[key]['diff_fx_adj_perc'] = instrument_values[key]['diff_fx_adj'] / instrument_values[key]['live_value']
+            instrument_values[key]['fx_change_perc'] = instrument_values[key]['fx_change'] / \
+                instrument_values[key]['invested']
+            instrument_values[key]['diff_perc'] = instrument_values[key]['diff'] / \
+                instrument_values[key]['invested']
+            instrument_values[key]['diff_fx_adj_perc'] = instrument_values[key]['diff_fx_adj'] / \
+                instrument_values[key]['live_value']
 
             output += \
                 "\n\n" + key + \
@@ -185,13 +197,14 @@ class InvestmentAccount:
                 + "\n| Invested (FX adj): " + str(round(instrument_values[key]['invested_todays_money'], rounding)) \
                 + " | FX Change: " + str(round(instrument_values[key]['fx_change'], rounding)) + " (" + str(round(100 * instrument_values[key]['fx_change_perc'], rounding)) + "%)" \
                 + " | Gain/Loss (FX adj): " + str(round(instrument_values[key]['diff_fx_adj'], rounding)) + \
-                " (" + str(round(100 * instrument_values[key]['diff_fx_adj_perc'], rounding)) + "%)"
-        
+                " (" + str(round(100 *
+                                 instrument_values[key]['diff_fx_adj_perc'], rounding)) + "%)"
+
         return output
-    
+
     def total_values(self):
         total_values = defaultdict(float)
-        
+
         instrument_values = self.instrument_values()
 
         for values in instrument_values.values():
@@ -199,13 +212,16 @@ class InvestmentAccount:
                 total_values[key] += value
 
         return total_values
-    
+
     def print_total_values(self, rounding=2):
         total_values = self.total_values()
 
-        total_values['fx_change_perc'] = total_values['fx_change'] / total_values['invested']
-        total_values['diff_perc'] = total_values['diff'] / total_values['invested']
-        total_values['diff_fx_adj_perc'] = total_values['diff_fx_adj'] / total_values['live_value']
+        total_values['fx_change_perc'] = total_values['fx_change'] / \
+            total_values['invested']
+        total_values['diff_perc'] = total_values['diff'] / \
+            total_values['invested']
+        total_values['diff_fx_adj_perc'] = total_values['diff_fx_adj'] / \
+            total_values['live_value']
 
         output = "\n\n" + self.name
 
@@ -216,8 +232,9 @@ class InvestmentAccount:
             + "\n| Invested (FX adj): " + str(round(total_values['invested_todays_money'], rounding)) \
             + " | FX Change: " + str(round(total_values['fx_change'], rounding)) + " (" + str(round(100 * total_values['fx_change_perc'], rounding)) + "%)" \
             + " | Gain/Loss (FX adj): " + str(round(total_values['diff_fx_adj'], rounding)) + \
-            " (" + str(round(100 * total_values['diff_fx_adj_perc'], rounding)) + "%)"
-        
+            " (" + str(round(100 *
+                             total_values['diff_fx_adj_perc'], rounding)) + "%)"
+
         return output
 
 
@@ -227,11 +244,12 @@ class CashAccount:
         self.name = name
         self.currency = currency
         self.balance = balance
-    
+
     def __str__(self):
         return "Cash: " + str(self.name) \
-            + "\n| Balance: " + str(self.balance) + " " + str(self.currency) + " |"
-    
+            + "\n| Balance: " + str(self.balance) + \
+            " " + str(self.currency) + " |"
+
     def cash_values(self):
         return {self.currency: self.balance}
 
@@ -242,19 +260,19 @@ class Portfolio:
 
         self.cash_accounts = []
         self.investment_accounts = []
-    
+
     def cash_values(self):
         cash_values = defaultdict(float)
 
         for cash_account in self.cash_accounts:
             for key, value in cash_account.cash_values().items():
                 cash_values[key] += value
-        
+
         return cash_values
-    
+
     def instrument_values(self):
         instrument_values = defaultdict(lambda: defaultdict(float))
-        
+
         for investment_account in self.investment_accounts:
             investment_account_instrument_values = investment_account.instrument_values()
 
@@ -265,7 +283,7 @@ class Portfolio:
                 instrument_values[key]['fx_change'] += investment_account_instrument_values[key]['fx_change']
                 instrument_values[key]['diff'] += investment_account_instrument_values[key]['diff']
                 instrument_values[key]['diff_fx_adj'] += investment_account_instrument_values[key]['diff_fx_adj']
-        
+
         return instrument_values
 
     def print_instrument_values(self, rounding=2):
@@ -278,10 +296,13 @@ class Portfolio:
                 instrument_values[key][value_key] += value
 
         for key in instrument_values.keys():
-            instrument_values[key]['fx_change_perc'] = instrument_values[key]['fx_change'] / instrument_values[key]['invested']
-            instrument_values[key]['diff_perc'] = instrument_values[key]['diff'] / instrument_values[key]['invested']
-            instrument_values[key]['diff_fx_adj_perc'] = instrument_values[key]['diff_fx_adj'] / instrument_values[key]['live_value']
-        
+            instrument_values[key]['fx_change_perc'] = instrument_values[key]['fx_change'] / \
+                instrument_values[key]['invested']
+            instrument_values[key]['diff_perc'] = instrument_values[key]['diff'] / \
+                instrument_values[key]['invested']
+            instrument_values[key]['diff_fx_adj_perc'] = instrument_values[key]['diff_fx_adj'] / \
+                instrument_values[key]['live_value']
+
         output = "\n" + self.name
 
         for key in instrument_values.keys():
@@ -293,13 +314,14 @@ class Portfolio:
                 + "\n| Invested (FX adj): " + str(round(instrument_values[key]['invested_todays_money'], rounding)) \
                 + " | FX Change: " + str(round(instrument_values[key]['fx_change'], rounding)) + " (" + str(round(100 * instrument_values[key]['fx_change_perc'], rounding)) + "%)" \
                 + " | Gain/Loss (FX adj): " + str(round(instrument_values[key]['diff_fx_adj'], rounding)) + \
-                " (" + str(round(100 * instrument_values[key]['diff_fx_adj_perc'], rounding)) + "%)"
-        
+                " (" + str(round(100 *
+                                 instrument_values[key]['diff_fx_adj_perc'], rounding)) + "%)"
+
         return output
-    
+
     def total_values(self):
         total_values = defaultdict(float)
-        
+
         instrument_values = self.instrument_values()
 
         for values in instrument_values.values():
@@ -307,13 +329,16 @@ class Portfolio:
                 total_values[key] += value
 
         return total_values
-    
+
     def print_total_values(self, rounding=2):
         total_values = self.total_values()
 
-        total_values['fx_change_perc'] = total_values['fx_change'] / total_values['invested']
-        total_values['diff_perc'] = total_values['diff'] / total_values['invested']
-        total_values['diff_fx_adj_perc'] = total_values['diff_fx_adj'] / total_values['live_value']
+        total_values['fx_change_perc'] = total_values['fx_change'] / \
+            total_values['invested']
+        total_values['diff_perc'] = total_values['diff'] / \
+            total_values['invested']
+        total_values['diff_fx_adj_perc'] = total_values['diff_fx_adj'] / \
+            total_values['live_value']
 
         output = "\n\n" + self.name
 
@@ -324,15 +349,16 @@ class Portfolio:
             + "\n| Invested (FX adj): " + str(round(total_values['invested_todays_money'], rounding)) \
             + " | FX Change: " + str(round(total_values['fx_change'], rounding)) + " (" + str(round(100 * total_values['fx_change_perc'], rounding)) + "%)" \
             + " | Gain/Loss (FX adj): " + str(round(total_values['diff_fx_adj'], rounding)) + \
-            " (" + str(round(100 * total_values['diff_fx_adj_perc'], rounding)) + "%)"
-        
+            " (" + str(round(100 *
+                             total_values['diff_fx_adj_perc'], rounding)) + "%)"
+
         return output
-    
+
     def print_cash_values(self, rounding=2):
         output = "\n" + self.name + " (cash)"
 
         for key, value in self.cash_values().items():
             output += \
                 "\n| Value: " + str(round(value, rounding)) + " " + key
-        
+
         return output
