@@ -59,12 +59,16 @@ depots = [InvestmentDepot(name=row['name'], id=row['id']) for index, row in df_d
 # Add the transactions to the investment depots
 for d in depots:
     for t in transactions:
+        for i in instruments:
+            if t.isin == i.isin:
+                t.instrument = i
+        
         if t.depot == d.id:
             d.transactions.append(t)
 
 investment_account = InvestmentAccount(name="Main Investment Account", depots=depots)
 
-portfolio = Portfolio(name='Test')
+portfolio = Portfolio(name='Portfolio')
 portfolio.cash_accounts = cash_accounts
 portfolio.investment_accounts.append(investment_account)
 
