@@ -66,16 +66,25 @@ for d in depots:
         if t.depot == d.id:
             d.transactions.append(t)
 
-investment_account = InvestmentAccount(name="Main Investment Account", depots=depots)
+investment_account = InvestmentAccount(name="Test Investment Account", depots=depots)
 
-portfolio = Portfolio(name='Portfolio')
+portfolio = Portfolio(name='Test Portfolio')
 portfolio.cash_accounts = cash_accounts
 portfolio.investment_accounts.append(investment_account)
 
 #######################################################################################################
 print("Run:", datetime.now(pytz.timezone('Europe/Copenhagen')).strftime('%a %d-%m-%Y %H:%M:%S %Z'))
-for d in depots:
-    print(d.print_summary())
 
-print(investment_account.print_summary())
-print(portfolio.print_summary())
+for d in depots:
+    print(d.print_instrument_values())
+
+print(investment_account.print_instrument_values())
+print(portfolio.print_instrument_values())
+
+for d in depots:
+    print(d.print_total_values())
+
+print(investment_account.print_total_values())
+print(portfolio.print_total_values())
+
+print(portfolio.print_cash_values())
