@@ -98,7 +98,7 @@ class InvestmentDepot:
             instrument_values[key]['diff_fx_adj_perc'] = instrument_values[key]['diff_fx_adj'] / instrument_values[key]['live_value']
 
             output += \
-                "\n" + key + \
+                "\n\n" + key + \
                 "\n| Invested: " + str(round(instrument_values[key]['invested'], rounding)) \
                 + " | Live value: " + str(round(instrument_values[key]['live_value'], rounding)) \
                 + " | Gain/Loss: " + str(round(instrument_values[key]['diff'], rounding)) + " (" + str(round(100 * instrument_values[key]['diff_perc'], rounding)) + "%)" \
@@ -148,7 +148,7 @@ class InvestmentAccount:
             instrument_values[key]['diff_fx_adj_perc'] = instrument_values[key]['diff_fx_adj'] / instrument_values[key]['live_value']
 
             output += \
-                "\n" + key + \
+                "\n\n" + key + \
                 "\n| Invested: " + str(round(instrument_values[key]['invested'], rounding)) \
                 + " | Live value: " + str(round(instrument_values[key]['live_value'], rounding)) \
                 + " | Gain/Loss: " + str(round(instrument_values[key]['diff'], rounding)) + " (" + str(round(100 * instrument_values[key]['diff_perc'], rounding)) + "%)" \
@@ -212,9 +212,9 @@ class Portfolio:
 
         investment_account_instrument_values = self.instrument_values()
 
-        for ticker, value_keys in investment_account_instrument_values.items():
+        for key, value_keys in investment_account_instrument_values.items():
             for value_key, value in value_keys.items():
-                instrument_values[ticker][value_key] += value
+                instrument_values[key][value_key] += value
 
         for key in instrument_values.keys():
             instrument_values[key]['fx_change_perc'] = instrument_values[key]['fx_change'] / instrument_values[key]['invested']
@@ -223,9 +223,14 @@ class Portfolio:
         
         output = "\n" + self.name
 
+        for key, value in self.cash_values().items():
+            output += \
+                "\n\n" + key + \
+                "\n| Value: " + str(round(value, rounding))
+
         for key in instrument_values.keys():
             output += \
-                "\n" + key + \
+                "\n\n" + key + \
                 "\n| Invested: " + str(round(instrument_values[key]['invested'], rounding)) \
                 + " | Live value: " + str(round(instrument_values[key]['live_value'], rounding)) \
                 + " | Gain/Loss: " + str(round(instrument_values[key]['diff'], rounding)) + " (" + str(round(100 * instrument_values[key]['diff_perc'], rounding)) + "%)" \
