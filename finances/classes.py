@@ -3,12 +3,12 @@ from datetime import datetime
 
 
 class Instrument:
-    def __init__(self, name='', ticker='', isin='', currency='', live_price=-1.0):
+    def __init__(self, name='', ticker='', isin='', currency='', growth=0.0):
         self.name = name
         self.ticker = ticker
         self.isin = isin
         self.currency = currency
-        self.live_price = live_price
+        self.growth = growth
 
     def __str__(self):
         return '| Name: ' + self.name + " | Ticker: " + self.ticker + " | ISIN: " + self.isin \

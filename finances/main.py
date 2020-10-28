@@ -17,6 +17,10 @@ else:
 
 # Load and parse the instruments into Instrument objects
 df_instruments = pd.read_csv(instruments_file)
+instruments = [Instrument(
+    name=row['name'], isin=row['isin'], ticker=row['ticker'],
+    currency=row['currency'], growth=row['growth']
+    ) for index, row in df_instruments.iterrows()]
 
 # Load and parse the transactions into Transaction objects
 df_transactions = pd.read_csv(transactions_file)
@@ -52,7 +56,7 @@ cash_accounts = [CashAccount(id=row['id'], name=row['name'], currency=row['curre
 df_depots = pd.read_csv(depots_file)
 depots = [InvestmentDepot(name=row['name'], id=row['id']) for index, row in df_depots.iterrows()]
 
-# Add the instruments to the transactions, and the transactions to the depots
+# Add the transactions to the investment depots
 for d in depots:
     for t in transactions:
         if t.depot == d.id:
