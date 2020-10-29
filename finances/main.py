@@ -5,8 +5,7 @@ import pandas as pd
 import pytz
 from yahoo_fin import stock_info
 
-from classes import (CashAccount, Instrument, InvestmentAccount,
-                     InvestmentDepot, Portfolio, Transaction)
+from classes import (CashAccount, Instrument, InvestmentAccount, InvestmentDepot, Person, Portfolio, Transaction)
 
 if len(sys.argv) == 5:
     instruments_file = sys.argv[1]

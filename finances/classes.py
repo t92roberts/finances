@@ -1,5 +1,6 @@
 from collections import defaultdict
-from datetime import datetime
+from datetime import date, datetime
+from dateutil.relativedelta import relativedelta
 
 
 class Instrument:
@@ -411,3 +412,33 @@ class Portfolio:
                 " (" + str(round(100 * allocation, rounding)) + "%)"
 
         return output
+
+
+def numberOfDays(y, m):
+    leap = 0
+    if y % 400 == 0:
+        leap = 1
+    elif y % 100 == 0:
+        leap = 0
+    elif y % 4 == 0:
+        leap = 1
+    if m == 2:
+        return 28 + leap
+
+    if m in [1,3,5,7,8,10,12]:
+        return 31
+    return 30
+
+class Person:
+    def __init__(self, name="", date_of_birth="9999-12-31", death_age=100.0):
+        self.name = name
+        self.date_of_birth = date.fromisoformat(date_of_birth)
+        self.death_age = death_age
+
+        self.age_delta = relativedelta(date.today(), self.date_of_birth)
+        days_in_month = numberOfDays(self.date_of_birth.year, self.date_of_birth.month)
+        self.age = self.age_delta.years + (self.age_delta.months / 12) + ((self.age_delta.days / days_in_month) / 12)
+        self.death_date = self.date_of_birth + relativedelta(years=self.death_age)
+
+        self.life_remaining = self.death_age - self.age
+        self.progress = self.age / self.death_age
