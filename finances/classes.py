@@ -4,11 +4,13 @@ from dateutil.relativedelta import relativedelta
 
 
 class Instrument:
-    def __init__(self, name='', ticker='', isin='', currency='', growth=0.0):
+    def __init__(self, name='', ticker='', isin='', currency='', risk_level='', risk_level_target=0.0, growth=0.0):
         self.name = name
         self.ticker = ticker
         self.isin = isin
         self.currency = currency
+        self.risk_level = risk_level
+        self.risk_level_target = risk_level_target
         self.growth = growth
 
     def __str__(self):
@@ -16,6 +18,10 @@ class Instrument:
             + " | Currency: " + self.currency + " | Growth: " + \
             str(round(100 * self.growth, 2)) + "% |"
 
+
+class Currency:
+    def __init__(self, name=''):
+        self.name = name
 
 class Transaction:
     def __init__(self,
@@ -68,7 +74,7 @@ class InvestmentDepot:
         instrument_values = defaultdict(lambda: defaultdict(float))
 
         for t in self.transactions:
-            key = t.instrument.name
+            key = t.instrument
 
             invested = t.settled_value_settled_exchange_rate
             invested_todays_money = t.settled_value_live_exchange_rate
@@ -102,7 +108,7 @@ class InvestmentDepot:
                 instrument_values[key]['live_value']
 
             output += \
-                "\n\n" + key + \
+                "\n\n" + key.name + " (" + key.ticker + ")" + \
                 "\n| Invested: " + str(round(instrument_values[key]['invested'], rounding)) \
                 + " | Live value: " + str(round(instrument_values[key]['live_value'], rounding)) \
                 + " | Gain/Loss: " + str(round(instrument_values[key]['diff'], rounding)) + " (" + str(round(100 * instrument_values[key]['diff_perc'], rounding)) + "%)" \
@@ -148,6 +154,14 @@ class InvestmentDepot:
                              total_values['diff_fx_adj_perc'], rounding)) + "%)"
 
         return output
+    
+    def instruments(self):
+        instruments = set()
+
+        for t in self.transactions:
+            instruments.add(t.instrument)
+        
+        return instruments
 
 
 class InvestmentAccount:
@@ -191,7 +205,7 @@ class InvestmentAccount:
                 instrument_values[key]['live_value']
 
             output += \
-                "\n\n" + key + \
+                "\n\n" + key.name + " (" + key.ticker + ")" + \
                 "\n| Invested: " + str(round(instrument_values[key]['invested'], rounding)) \
                 + " | Live value: " + str(round(instrument_values[key]['live_value'], rounding)) \
                 + " | Gain/Loss: " + str(round(instrument_values[key]['diff'], rounding)) + " (" + str(round(100 * instrument_values[key]['diff_perc'], rounding)) + "%)" \
@@ -237,6 +251,26 @@ class InvestmentAccount:
                              total_values['diff_fx_adj_perc'], rounding)) + "%)"
 
         return output
+    
+    def instruments(self):
+        instruments = set()
+
+        for d in self.depots:
+            instruments.update(d.instruments())
+        
+        return instruments
+    
+    def target_allocations(self, portfolio_target_allocations, investment_risk_type_allocations):
+        investment_target_allocation = portfolio_target_allocations['investments']
+
+        instruments = {i: i.risk_level_target for i in self.instruments()}
+
+        instrument_target_allocations = {}
+
+        for key, value in instruments.items():
+            instrument_target_allocations[key] = investment_target_allocation * investment_risk_type_allocations[key.risk_level] * value
+
+        return instrument_target_allocations
 
 
 class CashAccount:
@@ -252,7 +286,7 @@ class CashAccount:
             " " + str(self.currency) + " |"
 
     def cash_values(self):
-        return {self.currency: self.balance}
+        return {Currency(name=self.currency): self.balance}
 
 
 class Portfolio:
@@ -283,23 +317,19 @@ class Portfolio:
 
         investment_account_instrument_values = self.instrument_values()
 
-        for key, value_keys in investment_account_instrument_values.items():
-            for value_key, value in value_keys.items():
+        for key, values in investment_account_instrument_values.items():
+            for value_key, value in values.items():
                 instrument_values[key][value_key] += value
-
-        for key in instrument_values.keys():
-            instrument_values[key]['fx_change_perc'] = instrument_values[key]['fx_change'] / \
-                instrument_values[key]['invested']
-            instrument_values[key]['diff_perc'] = instrument_values[key]['diff'] / \
-                instrument_values[key]['invested']
-            instrument_values[key]['diff_fx_adj_perc'] = instrument_values[key]['diff_fx_adj'] / \
-                instrument_values[key]['live_value']
+            
+            instrument_values[key]['fx_change_perc'] = instrument_values[key]['fx_change'] / instrument_values[key]['invested']
+            instrument_values[key]['diff_perc'] = instrument_values[key]['diff'] / instrument_values[key]['invested']
+            instrument_values[key]['diff_fx_adj_perc'] = instrument_values[key]['diff_fx_adj'] / instrument_values[key]['live_value']
 
         output = "\n" + self.name
 
         for key in instrument_values.keys():
             output += \
-                "\n\n" + key + \
+                "\n\n" + key.name + " (" + key.ticker + ")" \
                 "\n| Invested: " + str(round(instrument_values[key]['invested'], rounding)) \
                 + " | Live value: " + str(round(instrument_values[key]['live_value'], rounding)) \
                 + " | Gain/Loss: " + str(round(instrument_values[key]['diff'], rounding)) + " (" + str(round(100 * instrument_values[key]['diff_perc'], rounding)) + "%)" \
@@ -310,8 +340,8 @@ class Portfolio:
                                  instrument_values[key]['diff_fx_adj_perc'], rounding)) + "%)"
 
         return output
-
-    def total_instrument_values(self):
+    
+    def total_investments_value(self):
         total_values = defaultdict(float)
 
         instrument_values = self.instrument_values()
@@ -322,8 +352,8 @@ class Portfolio:
 
         return total_values
 
-    def print_total_instrument_values(self, rounding=2):
-        total_values = self.total_instrument_values()
+    def print_total_investments_value(self, rounding=2):
+        total_values = self.total_investments_value()
 
         total_values['fx_change_perc'] = total_values['fx_change'] / \
             total_values['invested']
@@ -360,19 +390,19 @@ class Portfolio:
 
         for key, value in self.cash_values().items():
             output += \
-                "\n| Value: " + str(round(value, rounding)) + " " + key
+                "\n| " + key.name + ": " + str(round(value, rounding))
 
         return output
 
     def net_worth(self):
         net_worth = 0
 
-        instrument_values = self.total_instrument_values()
+        instrument_values = self.total_investments_value()
         cash_values = self.cash_values()
 
         net_worth += instrument_values['live_value']
 
-        for key, value in cash_values.items():
+        for value in cash_values.values():
             net_worth += value
 
         return net_worth
@@ -403,15 +433,25 @@ class Portfolio:
     def print_asset_allocation(self, rounding=2):
         allocations = self.asset_allocation()
 
-        output = "\nAsset allocation:"
+        output = ""
 
-        for asset, value_tuple in allocations.items():
+        for instrument, value_tuple in allocations.items():
             value, allocation = value_tuple
-            output += "\n" + asset + ": " + \
+            output += "\n" + instrument.name + ": " + \
                 str(round(value, rounding)) + \
                 " (" + str(round(100 * allocation, rounding)) + "%)"
 
         return output
+    
+    def target_allocations(self, cash_buffer=0.0):
+        asset_type_allocations = {}
+
+        net_worth = self.net_worth()
+        asset_type_allocations['cash'] = cash_buffer / net_worth
+
+        asset_type_allocations['investments'] = 1 - asset_type_allocations['cash']
+        
+        return asset_type_allocations
 
 
 def numberOfDays(y, m):
