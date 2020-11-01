@@ -23,16 +23,6 @@ else:
     print("Error: requires 'main.py <instruments.csv> <transactions.csv> <depots.csv> <cash_accounts.csv> <people.csv>'")
     exit(0)
 
-# Load and parse the instruments into Instrument objects
-print("\nLoading instruments...")
-df_instruments = pd.read_csv(instruments_file)
-instruments = [Instrument(
-    name=row['name'], isin=row['isin'], ticker=row['ticker'], currency=row['currency'],
-    risk_level=row['risk_level'], risk_level_target=row['risk_level_target'],
-    growth=row['growth']
-) for index, row in df_instruments.iterrows()]
-print("Done.")
-
 # Load and parse the transactions into Transaction objects
 print("\nLoading transactions...")
 df_transactions = pd.read_csv(transactions_file)
@@ -63,6 +53,16 @@ for index, row in df_transactions.iterrows():
             brokerage=row['brokerage']
         )
     )
+print("Done.")
+
+# Load and parse the instruments into Instrument objects
+print("\nLoading instruments...")
+df_instruments = pd.read_csv(instruments_file)
+instruments = [Instrument(
+    name=row['name'], isin=row['isin'], ticker=row['ticker'], currency=row['currency'],
+    risk_level=row['risk_level'], risk_level_target=row['risk_level_target'],
+    growth=row['growth'], live_price=instrument_live_prices[row['ticker']]
+) for index, row in df_instruments.iterrows()]
 print("Done.")
 
 print("\nAdding instruments to transactions...")
@@ -102,7 +102,7 @@ print("Done.")
 person = people[0]
 
 # Will eventually be replaced with a cash buffer based on monthly expenses
-portfolio = Portfolio(name='Portfolio', cash_accounts=cash_accounts, investment_accounts=investment_accounts, investment_risk_type_allocations=person.investment_risk_type_allocations, cash_buffer=person.cash_buffer)
+portfolio = Portfolio(name='Portfolio', cash_accounts=cash_accounts, investment_accounts=investment_accounts, investment_risk_type_allocations=person.investment_risk_type_allocations, cash_buffer=person.cash_buffer, fx_rate=live_exchange_rates['EUR'])
 
 #######################################################################################################
 print("\nRun:", datetime.now(pytz.timezone('Europe/Copenhagen')).strftime('%a %d-%m-%Y %H:%M:%S %Z'))
@@ -115,6 +115,9 @@ for d in depots:
     print(d.print_instrument_values())
     print("\nDepot: total values ==========================================================================")
     print(d.print_total_values())
+
+print("\nPortfolio: instrument investments ===========================================================")
+print(portfolio.print_instrument_values())
 
 print("\nPortfolio: total investments ===========================================================")
 print(portfolio.print_total_investments_value())
@@ -130,4 +133,4 @@ print("\nLive summary ================================================")
 print(portfolio.print_allocation_summary())
 
 print("\nLazy rebalancing ================================================")
-print(portfolio.print_lazy_rebalancing())
+print(portfolio.print_lazy_rebalancing(rounding=4))

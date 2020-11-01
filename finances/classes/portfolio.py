@@ -128,10 +128,12 @@ class Portfolio:
         
         return current_allocation
     
-    def calculate_summary(self):
+    def calculate_summary(self, fx_rate):
         diff = {}
         target = self.targets_allocations()
         current = self.current_allocations()
+        instruments = self.instruments()
+        live_prices = {i.name: i.live_price * fx_rate for i in instruments}
 
         for asset_name in target.keys() & current.keys():
             target_value, target_allocation = target[asset_name]
@@ -142,6 +144,10 @@ class Portfolio:
             adapt_diff = abs(current_allocation - target_allocation) / (min(current_allocation, target_allocation) - current_allocation * target_allocation)
 
             values = {}
+            if asset_name == 'DKK':
+                values['live_price'] = 1.0
+            else:
+                values['live_price'] = live_prices[asset_name]
             values['target_value'] = target_value
             values['target_allocation'] = target_allocation
             values['current_value'] = current_value
@@ -154,13 +160,14 @@ class Portfolio:
         
         return diff
     
-    def __init__(self, name='', cash_accounts=list(), investment_accounts=list(), investment_risk_type_allocations=dict(), cash_buffer=0.0):
+    def __init__(self, name='', cash_accounts=list(), investment_accounts=list(), investment_risk_type_allocations=dict(), cash_buffer=0.0, fx_rate=1.0):
         self.name = name
 
         self.cash_accounts = cash_accounts
         self.investment_accounts = investment_accounts
         self.investment_risk_type_allocations = investment_risk_type_allocations
         self.cash_buffer = cash_buffer
+        self.fx_rate = fx_rate
 
         self.instrument_values = self.calculate_instrument_values()
         self.cash_values = self.calculate_cash_values()
@@ -173,7 +180,7 @@ class Portfolio:
         self.target_cash_allocation = self.asset_type_allocation['cash']
         self.target_investment_allocation = self.calculate_target_investment_allocations()
 
-        self.summary = self.calculate_summary()
+        self.summary = self.calculate_summary(fx_rate=fx_rate)
     
     def print_instrument_values(self, rounding=2):
         output = "\n" + self.name
@@ -228,6 +235,7 @@ class Portfolio:
             output += "\n" \
                 + asset_name \
                 + "\t" + str(round(100 * summary['target_allocation'], rounding)) + "%" \
-                + "\t" + str(round(summary['current_value'], rounding))
+                + "\t" + str(round(summary['current_value'], rounding)) \
+                + "\t" + str(round(summary['live_price'], rounding))
         
         return output
