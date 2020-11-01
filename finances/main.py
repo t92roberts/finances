@@ -13,13 +13,14 @@ from classes.person import Person
 from classes.portfolio import Portfolio
 from classes.transaction import Transaction
 
-if len(sys.argv) == 5:
+if len(sys.argv) == 6:
     instruments_file = sys.argv[1]
     transactions_file = sys.argv[2]
     depots_file = sys.argv[3]
     cash_account_file = sys.argv[4]
+    person_file = sys.argv[5]
 else:
-    print("Error: requires 'main.py <instruments.csv> <transactions.csv> <depots.csv> <cash_accounts.csv>'")
+    print("Error: requires 'main.py <instruments.csv> <transactions.csv> <depots.csv> <cash_accounts.csv> <people.csv>'")
     exit(0)
 
 # Load and parse the instruments into Instrument objects
@@ -92,16 +93,16 @@ print("Done.")
 
 investment_accounts = [InvestmentAccount(name="Investment Account", depots=depots)]
 
-person = Person(name="Test", date_of_birth="1990-01-01", death_age=100.0)
+print("\nLoading people...")
+# Load and parse people into People objects
+df_people = pd.read_csv(person_file)
+people = [Person(name=row['name'], date_of_birth=row['date_of_birth'], death_age=row['death_age'], cash_buffer=row['cash_buffer']) for index, row in df_people.iterrows()]
+print("Done.")
 
-investment_risk_type_allocations = {
-    'low': person.progress,
-    'high': 1 - person.progress
-}
+person = people[0]
 
 # Will eventually be replaced with a cash buffer based on monthly expenses
-cash_buffer = 6 * 10000.0
-portfolio = Portfolio(name='Portfolio', cash_accounts=cash_accounts, investment_accounts=investment_accounts, investment_risk_type_allocations=investment_risk_type_allocations, cash_buffer=cash_buffer)
+portfolio = Portfolio(name='Portfolio', cash_accounts=cash_accounts, investment_accounts=investment_accounts, investment_risk_type_allocations=person.investment_risk_type_allocations, cash_buffer=person.cash_buffer)
 
 #######################################################################################################
 print("\nRun:", datetime.now(pytz.timezone('Europe/Copenhagen')).strftime('%a %d-%m-%Y %H:%M:%S %Z'))
@@ -110,21 +111,15 @@ print("\n=======================================================================
 rounding = 2
 
 for d in depots:
-    print("\nDepot instrument values =====================================================================")
+    print("\nDepot: instrument values =====================================================================")
     print(d.print_instrument_values())
-    print("\nDepot total values ==========================================================================")
+    print("\nDepot: total values ==========================================================================")
     print(d.print_total_values())
 
-for ia in investment_accounts:
-    print("\nInvestment Account instrument values ========================================================")
-    print(ia.print_instrument_values())
-    print("\nInvestment Account total values =============================================================")
-    print(ia.print_total_values())
-
-print("\nPortfolio total investments value ===========================================================")
+print("\nPortfolio: total investments ===========================================================")
 print(portfolio.print_total_investments_value())
 
-print("\nPortfolio net worth =========================================================================")
+print("\nPortfolio: net worth =========================================================================")
 print(str(round(portfolio.net_worth, rounding)) + " DKK")
 
 print("\nLive asset type allocations ================================================")
