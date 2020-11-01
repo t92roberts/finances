@@ -34,7 +34,7 @@ transactions = []
 instrument_live_prices = {}
 live_exchange_rates = {}
 
-print("\Adding live market prices to transactions...")
+print("\nAdding live market prices to transactions...")
 for index, row in df_transactions.iterrows():
     # Cache currency exchange rates
     if row['currency'] not in live_exchange_rates:
@@ -69,8 +69,7 @@ print("Done.")
 print("\nLoading cash accounts...")
 # Load and parse the cash accounts
 df_cash_acccounts = pd.read_csv(cash_account_file)
-cash_accounts = [CashAccount(id=row['id'], name=row['name'], currency=row['currency'],
-                             balance=row['balance']) for index, row in df_cash_acccounts.iterrows()]
+cash_accounts = [CashAccount(id=row['id'], name=row['name'], currency=row['currency'], balance=row['balance']) for index, row in df_cash_acccounts.iterrows()]
 print("Done.")
 
 print("\nLoading investment depots...")
@@ -87,11 +86,19 @@ print("Done.")
 
 investment_accounts = [InvestmentAccount(name="Investment Account", depots=depots)]
 
-portfolios = [Portfolio(name='Portfolio', cash_accounts=cash_accounts, investment_accounts=investment_accounts)]
+person = Person(name="Test", date_of_birth="1990-01-01", death_age=100.0)
+
+investment_risk_type_allocations = {
+    'low': person.progress,
+    'high': 1 - person.progress
+}
+
+# Will eventually be replaced with a cash buffer based on monthly expenses
+cash_buffer = 6 * 10000.0
+portfolio = Portfolio(name='Portfolio', cash_accounts=cash_accounts, investment_accounts=investment_accounts, investment_risk_type_allocations=investment_risk_type_allocations, cash_buffer=cash_buffer)
 
 #######################################################################################################
-print("\nRun:", datetime.now(pytz.timezone('Europe/Copenhagen')
-                           ).strftime('%a %d-%m-%Y %H:%M:%S %Z'))
+print("\nRun:", datetime.now(pytz.timezone('Europe/Copenhagen')).strftime('%a %d-%m-%Y %H:%M:%S %Z'))
 print("\n=============================================================================================")
 
 rounding = 2
@@ -108,40 +115,26 @@ for ia in investment_accounts:
     print("\nInvestment Account total values =============================================================")
     print(ia.print_total_values())
 
-for p in portfolios:
-    print("\nPortfolio instrument values =================================================================")
-    print(p.print_instrument_values())
-    print("\nPortfolio total investments value ===========================================================")
-    print(p.print_total_investments_value())
-    print("\nPortfolio cash values =======================================================================")
-    print(p.print_cash_values())
-    print("\nPortfolio net worth =========================================================================")
-    print(str(round(p.net_worth, rounding)) + " DKK")
-    print("\nLive portfolio current asset allocations ====================================================")
-    print(p.print_asset_allocation())
+print("\nPortfolio instrument values =================================================================")
+print(portfolio.print_instrument_values())
+print("\nPortfolio total investments value ===========================================================")
+print(portfolio.print_total_investments_value())
+print("\nPortfolio cash values =======================================================================")
+print(portfolio.print_cash_values())
+print("\nPortfolio net worth =========================================================================")
+print(str(round(portfolio.net_worth, rounding)) + " DKK")
+print("\nLive portfolio current asset allocations ====================================================")
+print(portfolio.print_asset_allocation())
 
-person = Person(name="Test", date_of_birth="1990-01-01", death_age=100.0)
+print("\nLive asset type allocations ================================================")
+for k, v in portfolio.asset_type_allocation.items():
+    print(k + ": " + str(round(100 * v, rounding)) + "% (" + str(round(portfolio.net_worth * v, rounding)) + ")")
 
-investment_risk_type_allocations = {
-    'low': person.progress,
-    'high': 1 - person.progress
-}
+print("\nLive instrument target allocations ================================================")
+print(portfolio.print_target_allocations())
 
-# Will eventually be replaced with a cash buffer based on monthly expenses
-cash_buffer = 0
-for p in portfolios:
-    cash_buffer += p.cash_value
+print("\nLive summary ================================================")
+print(portfolio.print_allocation_summary())
 
-print("\nLive portfolio target allocations ================================================")
-for p in portfolios:
-    portfolio_target_allocations = p.target_allocations(cash_buffer=cash_buffer)
-    for k, v in portfolio_target_allocations.items():
-        print(k + ": " + str(round(100 * v, rounding)) + "% (" + str(round(p.net_worth * v, rounding)) + ")")
-
-    for ia in investment_accounts:
-        ia_target_allocations = ia.target_allocations(portfolio_target_allocations=portfolio_target_allocations, investment_risk_type_allocations=investment_risk_type_allocations)
-        for k, v in ia_target_allocations.items():
-            if k.name == "DKK":
-                print(k.name + ": " + str(round(100 * v, rounding)) + "% (" + str(round(p.net_worth * v - cash_buffer, rounding)) + ")")
-            else:
-                print(k.name + ": " + str(round(100 * v, rounding)) + "% (" + str(round(p.net_worth * v, rounding)) + ")")
+print("\Lazy rebalancing ================================================")
+print(portfolio.print_lazy_rebalancing())

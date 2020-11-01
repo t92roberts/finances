@@ -261,15 +261,15 @@ class InvestmentAccount:
         
         return instruments
     
-    def target_allocations(self, portfolio_target_allocations, investment_risk_type_allocations):
-        investment_target_allocation = portfolio_target_allocations['investments']
+    def target_allocations(self, asset_type_allocations, investment_risk_type_allocations):
+        investment_target_allocation = asset_type_allocations['investments']
 
         instruments = {i: i.risk_level_target for i in self.instruments()}
 
         instrument_target_allocations = {}
 
-        for key, value in instruments.items():
-            instrument_target_allocations[key] = investment_target_allocation * investment_risk_type_allocations[key.risk_level] * value
+        for instrument, target_allocation in instruments.items():
+            instrument_target_allocations[instrument] = investment_target_allocation * investment_risk_type_allocations[instrument.risk_level] * target_allocation
 
         return instrument_target_allocations
 
@@ -334,7 +334,7 @@ class Portfolio:
     def calculate_cash_value(self):
         cash_value = 0
 
-        for k, v in self.cash_values.items():
+        for v in self.cash_values.values():
             cash_value += v
         
         return cash_value
@@ -351,12 +351,106 @@ class Portfolio:
             net_worth += value
 
         return net_worth
+
+    def calculate_asset_allocation(self):
+        assets = defaultdict(float)
+        total = 0
+
+        for instrument, values in self.instrument_values.items():
+            assets[instrument] += values['live_value']
+            total += values['live_value']
+
+        for currency, value in self.cash_values.items():
+            assets[currency] += value
+            total += value
+
+        allocations = {}
+
+        for key, value in assets.items():
+            allocations[key] = (value, value / total)
+
+        return allocations
     
-    def __init__(self, name='', cash_accounts=list(), investment_accounts=list()):
+    def calculate_asset_type_allocation(self):
+        asset_type_allocation = {}
+
+        asset_type_allocation['cash'] = self.cash_buffer / self.net_worth
+
+        asset_type_allocation['investments'] = 1 - asset_type_allocation['cash']
+        
+        return asset_type_allocation
+    
+    def instruments(self):
+        instruments = set()
+
+        for ia in self.investment_accounts:
+            instruments.update(ia.instruments())
+        
+        return instruments
+    
+    def calculate_target_investment_allocations(self):
+        instrument_allocations = {i: i.risk_level_target for i in self.instruments()}
+
+        target_allocations = {}
+
+        for instrument, target_allocation in instrument_allocations.items():
+            target_allocations[instrument] = self.asset_type_allocation['investments'] * self.investment_risk_type_allocations[instrument.risk_level] * target_allocation
+        
+        return target_allocations
+
+    def targets_allocations(self):
+        target_allocation = {}
+
+        target_allocation['DKK'] = (self.net_worth * self.target_cash_allocation, self.target_cash_allocation)
+
+        for instrument, target in self.target_investment_allocation.items():
+            target_allocation[instrument.name] = (self.net_worth * target, target)
+        
+        return target_allocation
+
+    def current_allocations(self):
+        current_allocation = {}
+
+        current_allocation['DKK'] = (self.cash_value, self.target_cash_allocation)
+
+        for instrument, current in self.current_allocation.items():
+            current_allocation[instrument.name] = current
+        
+        return current_allocation
+    
+    def calculate_summary(self):
+        diff = {}
+        target = self.targets_allocations()
+        current = self.current_allocations()
+
+        for asset_name in target.keys() & current.keys():
+            target_value, target_allocation = target[asset_name]
+            current_value, current_allocation = current[asset_name]
+
+            abs_diff = abs(current_allocation - target_allocation)
+            rel_diff = abs(current_allocation / target_allocation - 1)
+            adapt_diff = abs(current_allocation - target_allocation) / (min(current_allocation, target_allocation) - current_allocation * target_allocation)
+
+            values = {}
+            values['target_value'] = target_value
+            values['target_allocation'] = target_allocation
+            values['current_value'] = current_value
+            values['current_allocation'] = current_allocation
+            values['absolute'] = abs_diff
+            values['relative'] = rel_diff
+            values['adaptive'] = adapt_diff
+
+            diff[asset_name] = values
+        
+        return diff
+    
+    def __init__(self, name='', cash_accounts=list(), investment_accounts=list(), investment_risk_type_allocations=dict(), cash_buffer=0.0):
         self.name = name
 
         self.cash_accounts = cash_accounts
         self.investment_accounts = investment_accounts
+        self.investment_risk_type_allocations = investment_risk_type_allocations
+        self.cash_buffer = cash_buffer
 
         self.instrument_values = self.calculate_instrument_values()
         self.cash_values = self.calculate_cash_values()
@@ -364,6 +458,13 @@ class Portfolio:
         self.cash_value = self.calculate_cash_value()
         self.net_worth = self.calculate_net_worth()
 
+        self.current_allocation = self.calculate_asset_allocation()
+        self.asset_type_allocation = self.calculate_asset_type_allocation()
+        self.target_cash_allocation = self.asset_type_allocation['cash']
+        self.target_investment_allocation = self.calculate_target_investment_allocations()
+
+        self.summary = self.calculate_summary()
+    
     def print_instrument_values(self, rounding=2):
         output = "\n" + self.name
 
@@ -403,31 +504,10 @@ class Portfolio:
 
         return output
 
-    def asset_allocation(self):
-        assets = defaultdict(float)
-        total = 0
-
-        for instrument, values in self.instrument_values.items():
-            assets[instrument] += values['live_value']
-            total += values['live_value']
-
-        for currency, value in self.cash_values.items():
-            assets[currency] += value
-            total += value
-
-        allocations = {}
-
-        for key, value in assets.items():
-            allocations[key] = (value, value / total)
-
-        return allocations
-
     def print_asset_allocation(self, rounding=2):
-        allocations = self.asset_allocation()
-
         output = ""
 
-        for instrument, value_tuple in allocations.items():
+        for instrument, value_tuple in self.current_allocation.items():
             value, allocation = value_tuple
             output += "\n" + instrument.name + ": " + \
                 str(round(value, rounding)) + \
@@ -435,14 +515,40 @@ class Portfolio:
 
         return output
     
-    def target_allocations(self, cash_buffer=0.0):
-        asset_type_allocations = {}
+    def print_target_allocations(self, rounding=2):
+        output = "Cash: " + str(round(self.net_worth * self.target_cash_allocation, rounding)) + " (" + str(round(100 * self.target_cash_allocation, rounding)) + "%)"
 
-        asset_type_allocations['cash'] = cash_buffer / self.net_worth
+        for instrument, target in self.target_investment_allocation.items():
+            output += "\n" + instrument.name + ": " + str(round(self.net_worth * target, rounding)) + " (" + str(round(100 * target, rounding)) + "%)"
 
-        asset_type_allocations['investments'] = 1 - asset_type_allocations['cash']
+        return output
+    
+    def print_allocation_summary(self, rounding=2):
+        output = ""
+
+        for asset_name, summary in self.summary.items():
+            output += "\n" + asset_name
+
+            for stat, value in summary.items():
+                if "_value" in stat:
+                    output += "\n" + stat + ": " + str(round(value, rounding))
+                else:
+                    output += "\n" + stat + ": " + str(round(100 * value, rounding)) + "%"
+            
+            output += "\n"
         
-        return asset_type_allocations
+        return output
+    
+    def print_lazy_rebalancing(self, rounding=2):
+        output = ""
+
+        for asset_name, summary in self.summary.items():
+            output += "\n" \
+                + asset_name \
+                + "\t" + str(round(100 * summary['target_allocation'], rounding)) + "%" \
+                + "\t" + str(round(summary['current_value'], rounding))
+        
+        return output
 
 
 class Person:
