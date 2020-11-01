@@ -5,7 +5,13 @@ import pandas as pd
 import pytz
 from yahoo_fin import stock_info
 
-from classes import (CashAccount, Instrument, InvestmentAccount, InvestmentDepot, Person, Portfolio, Transaction)
+from classes.cash_account import CashAccount
+from classes.instrument import Instrument
+from classes.investment_account import InvestmentAccount
+from classes.investment_depot import InvestmentDepot
+from classes.person import Person
+from classes.portfolio import Portfolio
+from classes.transaction import Transaction
 
 if len(sys.argv) == 5:
     instruments_file = sys.argv[1]
@@ -115,26 +121,18 @@ for ia in investment_accounts:
     print("\nInvestment Account total values =============================================================")
     print(ia.print_total_values())
 
-print("\nPortfolio instrument values =================================================================")
-print(portfolio.print_instrument_values())
 print("\nPortfolio total investments value ===========================================================")
 print(portfolio.print_total_investments_value())
-print("\nPortfolio cash values =======================================================================")
-print(portfolio.print_cash_values())
+
 print("\nPortfolio net worth =========================================================================")
 print(str(round(portfolio.net_worth, rounding)) + " DKK")
-print("\nLive portfolio current asset allocations ====================================================")
-print(portfolio.print_asset_allocation())
 
 print("\nLive asset type allocations ================================================")
 for k, v in portfolio.asset_type_allocation.items():
     print(k + ": " + str(round(100 * v, rounding)) + "% (" + str(round(portfolio.net_worth * v, rounding)) + ")")
 
-print("\nLive instrument target allocations ================================================")
-print(portfolio.print_target_allocations())
-
 print("\nLive summary ================================================")
 print(portfolio.print_allocation_summary())
 
-print("\Lazy rebalancing ================================================")
+print("\nLazy rebalancing ================================================")
 print(portfolio.print_lazy_rebalancing())
