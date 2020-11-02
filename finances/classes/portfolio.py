@@ -128,30 +128,36 @@ class Portfolio:
         
         return current_allocation
     
-    def calculate_summary(self, fx_rate):
+    def calculate_summary(self):
         diff = {}
         target = self.targets_allocations()
         current = self.current_allocations()
         instruments = self.instruments()
-        live_prices = {i.name: i.live_price * fx_rate for i in instruments}
+        live_prices = {i.name: i.live_price * self.fx_rate for i in instruments}
 
         for asset_name in target.keys() & current.keys():
             target_value, target_allocation = target[asset_name]
             current_value, current_allocation = current[asset_name]
 
-            abs_diff = abs(current_allocation - target_allocation)
-            rel_diff = abs(current_allocation / target_allocation - 1)
+            abs_diff = current_allocation - target_allocation
+            rel_diff = current_allocation / target_allocation - 1
             adapt_diff = abs(current_allocation - target_allocation) / (min(current_allocation, target_allocation) - current_allocation * target_allocation)
+
+            trade_cost = 29
 
             values = {}
             if asset_name == 'DKK':
                 values['live_price'] = 1.0
+                values['+buy/-sell'] = target_value - current_value - (3 * trade_cost)  # rebalancing 3 instruments
             else:
                 values['live_price'] = live_prices[asset_name]
+                values['+buy/-sell'] = target_value - current_value - trade_cost
+
             values['target_value'] = target_value
             values['target_allocation'] = target_allocation
             values['current_value'] = current_value
             values['current_allocation'] = current_allocation
+            
             values['absolute'] = abs_diff
             values['relative'] = rel_diff
             values['adaptive'] = adapt_diff
@@ -180,7 +186,7 @@ class Portfolio:
         self.target_cash_allocation = self.asset_type_allocation['cash']
         self.target_investment_allocation = self.calculate_target_investment_allocations()
 
-        self.summary = self.calculate_summary(fx_rate=fx_rate)
+        self.summary = self.calculate_summary()
     
     def print_instrument_values(self, rounding=2):
         output = "\n" + self.name
@@ -219,17 +225,18 @@ class Portfolio:
             output += "\n" + asset_name
 
             for stat, value in summary.items():
-                if "_value" in stat:
-                    output += "\n" + stat + ": " + str(round(value, rounding))
-                else:
+                if stat in ['target_allocation', 'current_allocation', 'absolute', 'relative', 'adaptive']:
                     output += "\n" + stat + ": " + str(round(100 * value, rounding)) + "%"
+                else:
+                    output += "\n" + stat + ": " + str(round(value, rounding))                    
             
             output += "\n"
         
         return output
     
     def print_lazy_rebalancing(self, rounding=2):
-        output = ""
+        output = "http://optimalrebalancing.tk/index.html"
+        output += "\nAmount: " + str(round(-self.summary['DKK']['+buy/-sell'], rounding))
 
         for asset_name, summary in self.summary.items():
             output += "\n" \
