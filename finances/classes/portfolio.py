@@ -36,8 +36,16 @@ class Portfolio:
         instrument_values = self.calculate_instrument_values()
 
         for values in instrument_values.values():
-            for key, value in values.items():
-                total_values[key] += value
+            total_values['invested'] += values['invested']
+            total_values['invested_todays_money'] += values['invested_todays_money']
+            total_values['live_value'] += values['live_value']
+            total_values['fx_change'] += values['fx_change']
+            total_values['diff'] += values['diff']
+            total_values['diff_fx_adj'] += values['diff_fx_adj']
+        
+        total_values['fx_change_perc'] = total_values['fx_change'] / total_values['invested']
+        total_values['diff_perc'] = total_values['diff'] / total_values['invested']
+        total_values['diff_fx_adj_perc'] = total_values['diff_fx_adj'] / total_values['live_value']
 
         return total_values
     

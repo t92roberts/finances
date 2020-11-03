@@ -99,10 +99,10 @@ print("\nRun:", datetime.now(pytz.timezone('Europe/Copenhagen')).strftime('%a %d
 
 rounding = 2
 
-print("\nPortfolio: live instrument values ===========================================================")
+print("\nPortfolio: live instrument values ============================================================")
 print(portfolio.print_instrument_values())
 
-print("\nPortfolio: total investments ===========================================================")
+print("\nPortfolio: total investments =================================================================")
 print(portfolio.print_total_investments_value())
 
 print("\nPortfolio: net worth =========================================================================")
