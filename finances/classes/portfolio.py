@@ -132,20 +132,32 @@ class Portfolio:
         diff = {}
         target = self.targets_allocations()
         current = self.current_allocations()
+        instruments = self.instruments()
+        live_prices = {i.name: i.live_price * self.fx_rate for i in instruments}
 
         for asset_name in target.keys() & current.keys():
             target_value, target_allocation = target[asset_name]
             current_value, current_allocation = current[asset_name]
 
-            abs_diff = abs(current_allocation - target_allocation)
-            rel_diff = abs(current_allocation / target_allocation - 1)
+            abs_diff = current_allocation - target_allocation
+            rel_diff = current_allocation / target_allocation - 1
             adapt_diff = abs(current_allocation - target_allocation) / (min(current_allocation, target_allocation) - current_allocation * target_allocation)
 
+            trade_cost = 29
+
             values = {}
+            if asset_name == 'DKK':
+                values['live_price'] = 1.0
+                values['+buy/-sell'] = target_value - current_value - (3 * trade_cost)  # rebalancing 3 instruments
+            else:
+                values['live_price'] = live_prices[asset_name]
+                values['+buy/-sell'] = target_value - current_value - trade_cost
+
             values['target_value'] = target_value
             values['target_allocation'] = target_allocation
             values['current_value'] = current_value
             values['current_allocation'] = current_allocation
+            
             values['absolute'] = abs_diff
             values['relative'] = rel_diff
             values['adaptive'] = adapt_diff
@@ -154,13 +166,14 @@ class Portfolio:
         
         return diff
     
-    def __init__(self, name='', cash_accounts=list(), investment_accounts=list(), investment_risk_type_allocations=dict(), cash_buffer=0.0):
+    def __init__(self, name='', cash_accounts=list(), investment_accounts=list(), investment_risk_type_allocations=dict(), cash_buffer=0.0, fx_rate=1.0):
         self.name = name
 
         self.cash_accounts = cash_accounts
         self.investment_accounts = investment_accounts
         self.investment_risk_type_allocations = investment_risk_type_allocations
         self.cash_buffer = cash_buffer
+        self.fx_rate = fx_rate
 
         self.instrument_values = self.calculate_instrument_values()
         self.cash_values = self.calculate_cash_values()
@@ -192,6 +205,7 @@ class Portfolio:
         return output
 
     def print_total_investments_value(self, rounding=2):
+        # TODO fix % changes
         output = ""
 
         output += \
@@ -209,25 +223,25 @@ class Portfolio:
         output = ""
 
         for asset_name, summary in self.summary.items():
-            output += "\n" + asset_name
+            output += "\n\n" + asset_name
 
             for stat, value in summary.items():
-                if "_value" in stat:
-                    output += "\n" + stat + ": " + str(round(value, rounding))
-                else:
+                if stat in ['target_allocation', 'current_allocation', 'absolute', 'relative', 'adaptive']:
                     output += "\n" + stat + ": " + str(round(100 * value, rounding)) + "%"
-            
-            output += "\n"
+                else:
+                    output += "\n" + stat + ": " + str(round(value, rounding))
         
         return output
     
     def print_lazy_rebalancing(self, rounding=2):
-        output = ""
+        output = "\nhttp://optimalrebalancing.tk/index.html"
+        output += "\n\nAmount: " + str(round(-self.summary['DKK']['+buy/-sell'], rounding)) + "\n"
 
         for asset_name, summary in self.summary.items():
             output += "\n" \
                 + asset_name \
                 + "\t" + str(round(100 * summary['target_allocation'], rounding)) + "%" \
-                + "\t" + str(round(summary['current_value'], rounding))
+                + "\t" + str(round(summary['current_value'], rounding)) \
+                + "\t" + str(round(summary['live_price'], rounding))
         
         return output

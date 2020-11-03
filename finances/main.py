@@ -58,6 +58,14 @@ for index, row in df_transactions.iterrows():
         )
     )
 
+# Load and parse the instruments into Instrument objects
+df_instruments = pd.read_csv(instruments_file)
+instruments = [Instrument(
+    name=row['name'], isin=row['isin'], ticker=row['ticker'], currency=row['currency'],
+    risk_level=row['risk_level'], risk_level_target=row['risk_level_target'],
+    growth=row['growth'], live_price=instrument_live_prices[row['ticker']]
+) for index, row in df_instruments.iterrows()]
+
 # Add instruments to transactions
 for t in transactions:
     for i in instruments:
@@ -84,7 +92,7 @@ people = [Person(name=row['name'], date_of_birth=row['date_of_birth'], death_age
 person = people[0]
 
 # Will eventually be replaced with a cash buffer based on monthly expenses
-portfolio = Portfolio(name='Portfolio', cash_accounts=cash_accounts, investment_accounts=investment_accounts, investment_risk_type_allocations=person.investment_risk_type_allocations, cash_buffer=person.cash_buffer)
+portfolio = Portfolio(name='Portfolio', cash_accounts=cash_accounts, investment_accounts=investment_accounts, investment_risk_type_allocations=person.investment_risk_type_allocations, cash_buffer=person.cash_buffer, fx_rate=live_exchange_rates['EUR'])
 
 #######################################################################################################
 print("\nRun:", datetime.now(pytz.timezone('Europe/Copenhagen')).strftime('%a %d-%m-%Y %H:%M:%S %Z'))
@@ -104,4 +112,4 @@ print("\nLive summary ================================================")
 print(portfolio.print_allocation_summary())
 
 print("\nLazy rebalancing ================================================")
-print(portfolio.print_lazy_rebalancing())
+print(portfolio.print_lazy_rebalancing(rounding=4))
