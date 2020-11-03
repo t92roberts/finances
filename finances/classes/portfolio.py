@@ -251,6 +251,6 @@ class Portfolio:
                 + asset_name \
                 + "\t" + str(round(100 * summary['target_allocation'], rounding)) + "%" \
                 + "\t" + str(round(summary['current_value'], rounding)) \
-                + "\t" + str(round(summary['live_price'], rounding))
+                + "\t" + str(round(summary['live_price_dkk'], rounding))
         
         return output

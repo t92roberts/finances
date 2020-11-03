@@ -51,17 +51,14 @@ print("\nRun:", datetime.now(pytz.timezone('Europe/Copenhagen')).strftime('%a %d
 
 rounding = 2
 
-print("\nPortfolio: live instrument values ============================================================")
+print("\nPortfolio: live instrument values ==================================================================")
 print(portfolio.print_instrument_values())
 
-print("\nPortfolio: total investments =================================================================")
+print("\nPortfolio: total investments =======================================================================")
 print(portfolio.print_total_investments_value())
 
-print("\nPortfolio: net worth =========================================================================")
+print("\nPortfolio: net worth ===============================================================================")
 print(str(round(portfolio.net_worth, rounding)) + " DKK")
 
-print("\nLive summary ================================================")
-print(portfolio.print_allocation_summary())
-
-print("\nLazy rebalancing ================================================")
+print("\nLazy rebalancing ===================================================================================")
 print(portfolio.print_lazy_rebalancing(rounding=4))
