@@ -176,11 +176,11 @@ class Portfolio:
         self.summary = self.calculate_summary()
     
     def print_instrument_values(self, rounding=2):
-        output = "\n" + self.name
+        output = ""
 
         for key in self.instrument_values.keys():
             output += \
-                "\n\n" + key.name + " (" + key.ticker + ")" \
+                "\n" + key.name + " (" + key.ticker + ")" \
                 "\n| Invested: " + str(round(self.instrument_values[key]['invested'], rounding)) \
                 + " | Live value: " + str(round(self.instrument_values[key]['live_value'], rounding)) \
                 + " | Gain/Loss: " + str(round(self.instrument_values[key]['diff'], rounding)) + " (" + str(round(100 * self.instrument_values[key]['diff_perc'], rounding)) + "%)" \
@@ -192,7 +192,7 @@ class Portfolio:
         return output
 
     def print_total_investments_value(self, rounding=2):
-        output = "\n\n" + self.name
+        output = ""
 
         output += \
             "\n| Invested: " + str(round(self.investments_value['invested'], rounding)) \
