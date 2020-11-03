@@ -140,8 +140,7 @@ class Portfolio:
         diff = {}
         target = self.targets_allocations()
         current = self.current_allocations()
-        instruments = self.instruments()
-        live_prices = {i.name: i.live_price * self.fx_rate for i in instruments}
+        live_prices = {i.name: i.live_price for i in self.instruments()}
 
         for asset_name in target.keys() & current.keys():
             target_value, target_allocation = target[asset_name]
@@ -156,9 +155,11 @@ class Portfolio:
             values = {}
             if asset_name == 'DKK':
                 values['live_price'] = 1.0
+                values['live_price_dkk'] = 1.0
                 values['+buy/-sell'] = target_value - current_value - (3 * trade_cost)  # rebalancing 3 instruments
             else:
                 values['live_price'] = live_prices[asset_name]
+                values['live_price_dkk'] = live_prices[asset_name] * self.fx_rate
                 values['+buy/-sell'] = target_value - current_value - trade_cost
 
             values['target_value'] = target_value
@@ -250,6 +251,6 @@ class Portfolio:
                 + asset_name \
                 + "\t" + str(round(100 * summary['target_allocation'], rounding)) + "%" \
                 + "\t" + str(round(summary['current_value'], rounding)) \
-                + "\t" + str(round(summary['live_price'], rounding))
+                + "\t" + str(round(summary['live_price_dkk'], rounding))
         
         return output
