@@ -1,8 +1,7 @@
-import sys
 import unittest
 from datetime import datetime
 
-from classes import Instrument, InvestmentDepot, Transaction
+from classes.transaction import Transaction
 
 class TestTransaction(unittest.TestCase):
     def setUp(self):
