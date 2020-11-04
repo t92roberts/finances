@@ -10,35 +10,35 @@ from classes.investment_account import InvestmentAccount
 from classes.investment_depot import InvestmentDepotReader
 from classes.person import PersonReader
 from classes.portfolio import Portfolio
-from classes.transaction import TransactionReader
+from classes.trade import TradeReader
 
 if len(sys.argv) == 6:
     instruments_file = sys.argv[1]
-    transactions_file = sys.argv[2]
+    trades_file = sys.argv[2]
     depots_file = sys.argv[3]
     cash_account_file = sys.argv[4]
     person_file = sys.argv[5]
 else:
-    print("Error: requires 'main.py <instruments.csv> <transactions.csv> <depots.csv> <cash_accounts.csv> <people.csv>'")
+    print("Error: requires 'main.py <instruments.csv> <trades.csv> <depots.csv> <cash_accounts.csv> <people.csv>'")
     exit(0)
 
 instruments = InstrumentReader.load(instruments_file)
-transactions = TransactionReader.load(transactions_file)
+trades = TradeReader.load(trades_file)
 depots = InvestmentDepotReader.load(depots_file)
 cash_accounts = CashAccountReader.load(cash_account_file)
 people = PersonReader.load(person_file)
 
 person = people[0]
 
-# Add instruments to transactions
-for t in transactions:
+# Add instruments to trades
+for t in trades:
     for i in instruments:
         if t.isin == i.isin:
             t.instrument = i
 
-# Add the transactions to investment depots
+# Add the trades to investment depots
 for d in depots:
-    d.add_transactions(transactions)
+    d.add_trades(trades)
 
 investment_accounts = [InvestmentAccount(name="Investment Account", depots=depots)]
 

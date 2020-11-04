@@ -3,7 +3,7 @@ from datetime import datetime
 import pandas as pd
 from yahoo_fin import stock_info
 
-class Transaction:
+class Trade:
     def __init__(self,
                 order="", direction="", depot="", isin="", ticker="", lots=0, datetime=datetime(9999, 12, 31, 23, 59, 59),
                 price=0.0, currency="", live_price=0.0,
@@ -38,16 +38,16 @@ class Transaction:
         self.live_value_live_exchange_rate = self.live_value * self.live_exchange_rate
 
 
-class TransactionReader:
+class TradeReader:
     @staticmethod
     def load(file_name=''):
-        df_transactions = pd.read_csv(file_name)
-        transactions = []
+        df_trades = pd.read_csv(file_name)
+        trades = []
 
         instrument_live_prices = {}
         live_exchange_rates = {}
 
-        for index, row in df_transactions.iterrows():
+        for index, row in df_trades.iterrows():
             # Cache currency exchange rates
             if row['currency'] not in live_exchange_rates:
                 live_exchange_rates[row['currency']] = stock_info.get_live_price(row['currency'] + "DKK=X")
@@ -57,8 +57,8 @@ class TransactionReader:
                 live_price = stock_info.get_live_price(row['ticker'])
                 instrument_live_prices[row['ticker']] = live_price
 
-            transactions.append(
-                Transaction(
+            trades.append(
+                Trade(
                     order=row['order'], direction=row['direction'], depot=row['depot'], isin=row['isin'], ticker=row['ticker'],
                     lots=row['lots'], datetime=row['datetime'],
                     price=row['price'], currency=row['currency'], live_price=instrument_live_prices[row['ticker']],
@@ -67,4 +67,4 @@ class TransactionReader:
                 )
             )
         
-        return transactions
+        return trades
