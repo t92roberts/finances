@@ -2,19 +2,19 @@ from collections import defaultdict
 
 import pandas as pd
 
-from classes.transaction import Transaction
+from classes.trade import Trade
 
 class InvestmentDepot:
     def __init__(self, name='', id=''):
         self.name = name
         self.id = id
 
-        self.transactions = set()
+        self.trades = set()
 
     def calculate_instrument_values(self):
         instrument_values = defaultdict(lambda: defaultdict(float))
 
-        for t in self.transactions:
+        for t in self.trades:
             key = t.instrument
 
             invested = t.settled_value_settled_exchange_rate
@@ -46,11 +46,11 @@ class InvestmentDepot:
 
         return total_values
 
-    def add_transactions(self, transactions: list[Transaction]):
-        # iterate through transactions, add if matching the depot id
-        for t in transactions:
+    def add_trades(self, trades: list[Trade]):
+        # iterate through trades, add if matching the depot id
+        for t in trades:
             if t.depot == self.id:
-                self.transactions.add(t)
+                self.trades.add(t)
         
         # calculate instrument values and store in object
         self.instrument_values = self.calculate_instrument_values()
@@ -69,7 +69,7 @@ class InvestmentDepot:
     def instruments(self):
         instruments = set()
 
-        for t in self.transactions:
+        for t in self.trades:
             instruments.add(t.instrument)
         
         return instruments

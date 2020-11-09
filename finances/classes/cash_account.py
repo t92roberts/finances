@@ -1,13 +1,18 @@
+from classes.transaction import TransactionReader
 import pandas as pd
 
 from classes.currency import Currency
 
 class CashAccount:
-    def __init__(self, id='', name='', currency='', balance=0.0):
+    def __init__(self, id, name, currency, transactions_file):
         self.id = id
         self.name = name
         self.currency = currency
-        self.balance = balance
+
+        self.transactions = TransactionReader.load(transactions_file)
+        
+        # Get balance from latest transaction
+        self.balance = self.transactions[0].balance
 
     def cash_values(self):
         return {Currency(name=self.currency): self.balance}
@@ -15,6 +20,8 @@ class CashAccount:
 
 class CashAccountReader:
     @staticmethod
-    def load(file_name=''):
-        df_cash_acccounts = pd.read_csv(file_name)
-        return [CashAccount(id=row['id'], name=row['name'], currency=row['currency'], balance=row['balance']) for index, row in df_cash_acccounts.iterrows()]
+    def load(cash_account_file: str, transactions_file: str):
+        df_cash_acccounts = pd.read_csv(cash_account_file)
+        cash_account = df_cash_acccounts.iloc[0]
+
+        return CashAccount(id=cash_account['id'], name=cash_account['name'], currency=cash_account['currency'], transactions_file=transactions_file)

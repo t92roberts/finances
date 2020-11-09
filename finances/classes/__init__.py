@@ -6,5 +6,5 @@ __all__ = [
     'investment_depot',
     'person',
     'portfolio',
-    'transaction'
+    'trade'
     ]

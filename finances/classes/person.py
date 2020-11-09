@@ -42,4 +42,5 @@ class PersonReader:
     @staticmethod
     def load(file_name=''):
         df_people = pd.read_csv(file_name)
-        return [Person(name=row['name'], date_of_birth=row['date_of_birth'], death_age=row['death_age'], cash_buffer=row['cash_buffer']) for index, row in df_people.iterrows()]
+        person = df_people.iloc[0]
+        return Person(name=person['name'], date_of_birth=person['date_of_birth'], death_age=person['death_age'], cash_buffer=person['cash_buffer'])
