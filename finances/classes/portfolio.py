@@ -1,4 +1,5 @@
 from collections import defaultdict
+from classes.cash_account import CashAccount
 
 class Portfolio:
     def calculate_instrument_values(self):
@@ -24,9 +25,8 @@ class Portfolio:
     def calculate_cash_values(self):
         cash_values = defaultdict(float)
 
-        for cash_account in self.cash_accounts:
-            for key, value in cash_account.cash_values().items():
-                cash_values[key] += value
+        for key, value in self.cash_account.cash_values().items():
+            cash_values[key] += value
 
         return cash_values
     
@@ -175,10 +175,10 @@ class Portfolio:
         
         return diff
     
-    def __init__(self, name='', cash_accounts=list(), investment_accounts=list(), investment_risk_type_allocations=dict(), cash_buffer=0.0, fx_rate=1.0):
+    def __init__(self, name: str, cash_account: CashAccount, investment_accounts: list(), investment_risk_type_allocations: dict, cash_buffer: float, fx_rate: float):
         self.name = name
 
-        self.cash_accounts = cash_accounts
+        self.cash_account = cash_account
         self.investment_accounts = investment_accounts
         self.investment_risk_type_allocations = investment_risk_type_allocations
         self.cash_buffer = cash_buffer
