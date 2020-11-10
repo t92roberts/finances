@@ -1,6 +1,3 @@
-from datetime import datetime
-
-import pytz
 from yahoo_fin import stock_info
 
 from classes.cash_account import CashAccountReader
@@ -20,7 +17,7 @@ class PersonalFinanceManager:
         self.cash_account_file = args['cash_account_file']
         self.transactions_file = args['transactions_file']
 
-    def run(self) -> None:
+    def run(self) -> dict:
         self.instruments = InstrumentReader.load(self.instruments_file)
         self.trades = TradeReader.load(self.trades_file)
         self.depots = InvestmentDepotReader.load(self.depots_file)
@@ -43,20 +40,12 @@ class PersonalFinanceManager:
         fx_rate = stock_info.get_live_price("EURDKK=X")
         self.portfolio = Portfolio(name='Portfolio', cash_account=self.cash_account, investment_accounts=self.investment_accounts, investment_risk_type_allocations=self.person.investment_risk_type_allocations, cash_buffer=self.person.cash_buffer, fx_rate=fx_rate)
 
-        #######################################################################################################
-        print("\nRun:", datetime.now(pytz.timezone('Europe/Copenhagen')).strftime('%a %d-%m-%Y %H:%M:%S %Z'))
-
-        print("\nPortfolio: allocation ==============================================================================")
-        print(self.portfolio.print_allocation_summary())
-
-        print("\nPortfolio: live instrument values ==================================================================")
-        print(self.portfolio.print_instrument_values())
-
-        print("\nPortfolio: total investments =======================================================================")
-        print(self.portfolio.print_total_investments_value())
-
-        print("\nPortfolio: net worth ===============================================================================")
-        print(str(round(self.portfolio.net_worth, 2)) + " DKK")
-
-        print("\nLazy rebalancing ===================================================================================")
-        print(self.portfolio.print_lazy_rebalancing())
+        return {
+            'instruments': self.instruments,
+            'trades': self.trades,
+            'depots': self.depots,
+            'person': self.person,
+            'cash_account': self.cash_account,
+            'investment_accounts': self.investment_accounts,
+            'portfolio': self.portfolio
+        }

@@ -49,12 +49,10 @@ class TradeReader:
             # Cache currency exchange rates
             if row['currency'] not in live_exchange_rates:
                 live_exchange_rates[row['currency']] = stock_info.get_live_price(row['currency'] + "DKK=X")
-                print(row['currency'] + "DKK=X", live_exchange_rates[row['currency']])
             
             # Cache live instrument prices
             if row['ticker'] not in instrument_live_prices:
                 instrument_live_prices[row['ticker']] = stock_info.get_live_price(row['ticker'])
-                print(row['ticker'], instrument_live_prices[row['ticker']])
 
             trades.append(
                 Trade(
