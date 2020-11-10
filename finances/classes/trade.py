@@ -38,7 +38,7 @@ class Trade:
 
 class TradeReader:
     @staticmethod
-    def load(file_name=''):
+    def load(file_name: str) -> list[Trade]:
         df_trades = pd.read_csv(file_name)
         trades = []
 

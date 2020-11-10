@@ -14,9 +14,9 @@ class Instrument:
 
 class InstrumentReader:
     @staticmethod
-    def load(file_name: str):
+    def load(file_name: str) -> list[Instrument]:
         df_instruments = pd.read_csv(file_name)
-        
+
         return [Instrument(
             name=row['name'], isin=row['isin'], ticker=row['ticker'], currency=row['currency'],
             risk_level=row['risk_level'], risk_level_target=row['risk_level_target'],

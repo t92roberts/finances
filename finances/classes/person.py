@@ -3,7 +3,7 @@ from dateutil.relativedelta import relativedelta
 
 import pandas as pd
 
-def numberOfDays(y: int, m: int):
+def numberOfDays(y: int, m: int) -> int:
         leap = 0
         if y % 400 == 0:
             leap = 1
@@ -40,8 +40,8 @@ class Person:
 
 class PersonReader:
     @staticmethod
-    def load(file_name: str):
+    def load(file_name: str) -> Person:
         df_people = pd.read_csv(file_name)
         person = df_people.iloc[0]
-        
+
         return Person(name=person['name'], date_of_birth=person['date_of_birth'], death_age=person['death_age'], cash_buffer=person['cash_buffer'])

@@ -11,14 +11,8 @@ class Transaction:
 
 class TransactionReader:
     @staticmethod
-    def load(file_name=""):
-        df_transactions = pd.read_csv(
-            file_name,
-            delimiter=";",
-            decimal=',',
-            encoding='mbcs',
-            skip_blank_lines=True
-        )
+    def load(file_name: str) -> list[Transaction]:
+        df_transactions = pd.read_csv(file_name, delimiter=";", decimal=',', encoding='mbcs', skip_blank_lines=True)
 
         return [Transaction(
             authorised_date=datetime.strptime(row['Bogført'], '%d-%m-%Y').date(),
