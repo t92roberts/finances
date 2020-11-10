@@ -5,10 +5,8 @@ from yahoo_fin import stock_info
 
 class Trade:
     def __init__(self,
-                order="", direction="", depot="", isin="", ticker="", lots=0, datetime=datetime(9999, 12, 31, 23, 59, 59),
-                price=0.0, currency="", live_price=0.0,
-                exchange_rate=1.0, live_exchange_rate=1.0, brokerage=0.0
-                ):
+                order: str, direction: str, depot: str, isin: str, ticker: str, lots: float, datetime: datetime,
+                price: float, currency: str, live_price: float, exchange_rate: float, live_exchange_rate: float, brokerage: float):
         self.order = order
         self.direction = direction
         self.depot = depot
@@ -40,7 +38,7 @@ class Trade:
 
 class TradeReader:
     @staticmethod
-    def load(file_name=''):
+    def load(file_name: str) -> list[Trade]:
         df_trades = pd.read_csv(file_name)
         trades = []
 
@@ -51,12 +49,10 @@ class TradeReader:
             # Cache currency exchange rates
             if row['currency'] not in live_exchange_rates:
                 live_exchange_rates[row['currency']] = stock_info.get_live_price(row['currency'] + "DKK=X")
-                print(row['currency'] + "DKK=X", live_exchange_rates[row['currency']])
             
             # Cache live instrument prices
             if row['ticker'] not in instrument_live_prices:
                 instrument_live_prices[row['ticker']] = stock_info.get_live_price(row['ticker'])
-                print(row['ticker'], instrument_live_prices[row['ticker']])
 
             trades.append(
                 Trade(

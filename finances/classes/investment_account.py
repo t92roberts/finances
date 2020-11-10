@@ -1,7 +1,7 @@
 from collections import defaultdict
 
 class InvestmentAccount:
-    def calculate_instrument_values(self):
+    def calculate_instrument_values(self) -> defaultdict(lambda: defaultdict(float)):
         instrument_values = defaultdict(lambda: defaultdict(float))
 
         for depot in self.depots:
@@ -17,7 +17,7 @@ class InvestmentAccount:
 
         return instrument_values
 
-    def calculate_total_values(self):
+    def calculate_total_values(self) -> defaultdict(float):
         total_values = defaultdict(float)
 
         instrument_values = self.calculate_instrument_values()
@@ -28,14 +28,14 @@ class InvestmentAccount:
 
         return total_values
     
-    def __init__(self, name='', depots={}):
+    def __init__(self, name: str, depots: dict):
         self.name = name
         self.depots = depots
 
         self.instrument_values = self.calculate_instrument_values()
         self.total_values = self.calculate_total_values()
     
-    def instruments(self):
+    def instruments(self) -> set:
         instruments = set()
 
         for d in self.depots:
