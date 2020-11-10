@@ -28,7 +28,7 @@ class InvestmentAccount:
 
         return total_values
     
-    def __init__(self, name='', depots={}):
+    def __init__(self, name: str, depots: dict):
         self.name = name
         self.depots = depots
 

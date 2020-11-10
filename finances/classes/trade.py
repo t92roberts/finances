@@ -5,10 +5,8 @@ from yahoo_fin import stock_info
 
 class Trade:
     def __init__(self,
-                order="", direction="", depot="", isin="", ticker="", lots=0, datetime=datetime(9999, 12, 31, 23, 59, 59),
-                price=0.0, currency="", live_price=0.0,
-                exchange_rate=1.0, live_exchange_rate=1.0, brokerage=0.0
-                ):
+                order: str, direction: str, depot: str, isin: str, ticker: str, lots: float, datetime: datetime,
+                price: float, currency: str, live_price: float, exchange_rate: float, live_exchange_rate: float, brokerage: float):
         self.order = order
         self.direction = direction
         self.depot = depot

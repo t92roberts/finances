@@ -4,7 +4,7 @@ import pandas as pd
 from classes.currency import Currency
 
 class CashAccount:
-    def __init__(self, id, name, currency, transactions_file):
+    def __init__(self, id: str, name: str, currency: str, transactions_file: str):
         self.id = id
         self.name = name
         self.currency = currency

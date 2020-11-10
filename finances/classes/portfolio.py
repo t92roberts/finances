@@ -175,7 +175,7 @@ class Portfolio:
         
         return diff
     
-    def __init__(self, name: str, cash_account: CashAccount, investment_accounts: list(), investment_risk_type_allocations: dict, cash_buffer: float, fx_rate: float):
+    def __init__(self, name: str, cash_account: CashAccount, investment_accounts: list, investment_risk_type_allocations: dict, cash_buffer: float, fx_rate: float):
         self.name = name
 
         self.cash_account = cash_account
@@ -214,7 +214,6 @@ class Portfolio:
         return output
 
     def print_total_investments_value(self, rounding=2):
-        # TODO fix % changes
         output = ""
 
         output += \

@@ -5,7 +5,10 @@ import pandas as pd
 from classes.trade import Trade
 
 class InvestmentDepot:
-    def __init__(self, name='', id=''):
+    def __iter__(cls):
+        return iter(cls.__name__)
+    
+    def __init__(self, name: str, id: str):
         self.name = name
         self.id = id
 
@@ -77,6 +80,7 @@ class InvestmentDepot:
 
 class InvestmentDepotReader:
     @staticmethod
-    def load(file_name=''):
+    def load(file_name: str):
         df_depots = pd.read_csv(file_name)
+
         return [InvestmentDepot(name=row['name'], id=row['id']) for index, row in df_depots.iterrows()]
