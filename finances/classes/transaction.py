@@ -22,18 +22,18 @@ class TransactionReader:
         return date(year, month, day)
 
     @staticmethod
-    def load(file_name: str, transaction_labeler) -> list[Transaction]:
+    def load(file_name: str, transaction_labeller, months: int) -> list[Transaction]:
         date_parser = lambda x: datetime.strptime(x, "%d-%m-%Y")
 
         df_transactions = pd.read_csv(file_name, delimiter=";", decimal=',', encoding='mbcs', parse_dates=['Bogført', 'Rentedato'], date_parser=date_parser, skip_blank_lines=True)
 
-        lower_bound_date = TransactionReader.add_months(date.today(), -6)
+        lower_bound_date = TransactionReader.add_months(date.today(), -months)
         month_start = pd.Timestamp(lower_bound_date.year, lower_bound_date.month, 1)
         filter_mask = (df_transactions['Rentedato'] >= month_start) & (df_transactions['Rentedato'] <= pd.Timestamp.now())
         df_transactions = df_transactions[filter_mask]
 
         # Assign labels to expenses based on the transaction text
-        df_transactions['Label'] = df_transactions.apply(transaction_labeler, axis='columns')
+        df_transactions['Label'] = df_transactions.apply(transaction_labeller, axis='columns')
         
         return [Transaction(
             authorised_date=row['Bogført'].date(),
