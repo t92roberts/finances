@@ -1,20 +1,20 @@
 from collections import defaultdict
-from classes.transaction import Transaction
+
+import pandas as pd
+
+from classes.trade import Trade
 
 class InvestmentDepot:
-    def __init__(self, name='', id=''):
+    def __init__(self, name: str, id: str):
         self.name = name
         self.id = id
 
-        self.transactions = set()
+        self.trades = set()
 
-    def __str__(self):
-        return "| Name: " + str(self.name) + " | ID: " + str(self.id) + " | Tax Rate: " + " | Transactions: " + str(len(self.transactions)) + " |"
-    
-    def calculate_instrument_values(self):
+    def calculate_instrument_values(self) -> defaultdict(lambda: defaultdict(float)):
         instrument_values = defaultdict(lambda: defaultdict(float))
 
-        for t in self.transactions:
+        for t in self.trades:
             key = t.instrument
 
             invested = t.settled_value_settled_exchange_rate
@@ -35,7 +35,7 @@ class InvestmentDepot:
         
         return instrument_values
 
-    def calculate_total_values(self):
+    def calculate_total_values(self) -> defaultdict(float):
         total_values = defaultdict(float)
 
         instrument_values = self.calculate_instrument_values()
@@ -46,11 +46,11 @@ class InvestmentDepot:
 
         return total_values
 
-    def add_transactions(self, transactions: list[Transaction]):
-        # iterate through transactions, add if matching the depot id
-        for t in transactions:
+    def add_trades(self, trades: list[Trade]) -> None:
+        # iterate through trades, add if matching the depot id
+        for t in trades:
             if t.depot == self.id:
-                self.transactions.add(t)
+                self.trades.add(t)
         
         # calculate instrument values and store in object
         self.instrument_values = self.calculate_instrument_values()
@@ -66,40 +66,18 @@ class InvestmentDepot:
         self.total_values['diff_perc'] = self.total_values['diff'] / self.total_values['invested']
         self.total_values['diff_fx_adj_perc'] = self.total_values['diff_fx_adj'] / self.total_values['live_value']
     
-    def instruments(self):
+    def instruments(self) -> set:
         instruments = set()
 
-        for t in self.transactions:
+        for t in self.trades:
             instruments.add(t.instrument)
         
         return instruments
 
-    def print_instrument_values(self, rounding=2):
-        output = "\n" + self.id + " (" + self.name + ")"
 
-        for key in self.instrument_values.keys():
-            output += \
-                "\n\n" + key.name + " (" + key.ticker + ")" + \
-                "\n| Invested: " + str(round(self.instrument_values[key]['invested'], rounding)) \
-                + " | Live value: " + str(round(self.instrument_values[key]['live_value'], rounding)) \
-                + " | Gain/Loss: " + str(round(self.instrument_values[key]['diff'], rounding)) + " (" + str(round(100 * self.instrument_values[key]['diff_perc'], rounding)) + "%)" \
-                + "\n| Invested (FX adj): " + str(round(self.instrument_values[key]['invested_todays_money'], rounding)) \
-                + " | FX Change: " + str(round(self.instrument_values[key]['fx_change'], rounding)) + " (" + str(round(100 * self.instrument_values[key]['fx_change_perc'], rounding)) + "%)" \
-                + " | Gain/Loss (FX adj): " + str(round(self.instrument_values[key]['diff_fx_adj'], rounding)) + \
-                " (" + str(round(100 * self.instrument_values[key]['diff_fx_adj_perc'], rounding)) + "%)"
+class InvestmentDepotReader:
+    @staticmethod
+    def load(file_name: str) -> list[InvestmentDepot]:
+        df_depots = pd.read_csv(file_name)
 
-        return output
-
-    def print_total_values(self, rounding=2):
-        output = "\n\n" + self.id + " (" + self.name + ")"
-
-        output += \
-            "\n| Invested: " + str(round(self.total_values['invested'], rounding)) \
-            + " | Live value: " + str(round(self.total_values['live_value'], rounding)) \
-            + " | Gain/Loss: " + str(round(self.total_values['diff'], rounding)) + " (" + str(round(100 * self.total_values['diff_perc'], rounding)) + "%)" \
-            + "\n| Invested (FX adj): " + str(round(self.total_values['invested_todays_money'], rounding)) \
-            + " | FX Change: " + str(round(self.total_values['fx_change'], rounding)) + " (" + str(round(100 * self.total_values['fx_change_perc'], rounding)) + "%)" \
-            + " | Gain/Loss (FX adj): " + str(round(self.total_values['diff_fx_adj'], rounding)) + \
-            " (" + str(round(100 * self.total_values['diff_fx_adj_perc'], rounding)) + "%)"
-
-        return output
+        return [InvestmentDepot(name=row['name'], id=row['id']) for index, row in df_depots.iterrows()]

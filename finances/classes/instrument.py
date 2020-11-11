@@ -1,5 +1,8 @@
+import pandas as pd
+from yahoo_fin import stock_info
+
 class Instrument:
-    def __init__(self, name='', ticker='', isin='', currency='', risk_level='', risk_level_target=0.0, growth=0.0, live_price=0.0):
+    def __init__(self, name: str, ticker: str, isin: str, currency: str, risk_level: str, risk_level_target: float, growth: float, live_price: float):
         self.name = name
         self.ticker = ticker
         self.isin = isin
@@ -9,7 +12,13 @@ class Instrument:
         self.growth = growth
         self.live_price = live_price
 
-    def __str__(self):
-        return '| Name: ' + self.name + " | Ticker: " + self.ticker + " | ISIN: " + self.isin \
-            + " | Currency: " + self.currency + " | Growth: " + \
-            str(round(100 * self.growth, 2)) + "% |"
+class InstrumentReader:
+    @staticmethod
+    def load(file_name: str) -> list[Instrument]:
+        df_instruments = pd.read_csv(file_name)
+
+        return [Instrument(
+            name=row['name'], isin=row['isin'], ticker=row['ticker'], currency=row['currency'],
+            risk_level=row['risk_level'], risk_level_target=row['risk_level_target'],
+            growth=row['growth'], live_price=stock_info.get_live_price(row['ticker'])
+        ) for index, row in df_instruments.iterrows()]

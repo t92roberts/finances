@@ -1,38 +1,45 @@
-from datetime import datetime
+import pandas as pd
+
+from datetime import date, datetime
+import calendar
 
 class Transaction:
-    def __init__(self,
-                order="", direction="", depot="", isin="", ticker="", lots=0, datetime=datetime(9999, 12, 31, 23, 59, 59),
-                price=0.0, currency="", live_price=0.0,
-                exchange_rate=1.0, live_exchange_rate=1.0, brokerage=0.0
-                ):
-        self.order = order
-        self.direction = direction
-        self.depot = depot
-        self.isin = isin
-        self.ticker = ticker
-        self.datetime = datetime
-        self.brokerage = brokerage
+    def __init__(self, authorised_date: date, text: str, logged_date: date, amount: float, balance: float, label: str):
+        self.authorised_date = authorised_date
+        self.text = text
+        self.logged_date = logged_date
+        self.amount = amount
+        self.balance = balance
+        self.label = label
 
-        if self.direction.lower() in ['buy', 'b', 'køb', 'k']:
-            self.lots = lots
-        elif self.direction.lower() in ['sell', 's', 'sælge']:
-            self.lots = -lots
+class TransactionReader:
+    @staticmethod
+    def add_months(source_date: date, months: int) -> date:
+        month = source_date.month - 1 + months
+        year = source_date.year + month // 12
+        month = month % 12 + 1
+        day = min(source_date.day, calendar.monthrange(year, month)[1])
+        return date(year, month, day)
 
-        self.price = price
-        self.currency = currency
-        self.live_price = live_price
+    @staticmethod
+    def load(file_name: str, transaction_labeller, months: int) -> list[Transaction]:
+        date_parser = lambda x: datetime.strptime(x, "%d-%m-%Y")
 
-        self.exchange_rate = exchange_rate
-        self.live_exchange_rate = live_exchange_rate
+        df_transactions = pd.read_csv(file_name, delimiter=";", decimal=',', encoding='mbcs', parse_dates=['Bogført', 'Rentedato'], date_parser=date_parser, skip_blank_lines=True)
 
-        self.settled_value = self.lots * self.price
-        self.settled_value_settled_exchange_rate = self.settled_value * self.exchange_rate
+        lower_bound_date = TransactionReader.add_months(date.today(), -months)
+        month_start = pd.Timestamp(lower_bound_date.year, lower_bound_date.month, 1)
+        filter_mask = (df_transactions['Rentedato'] >= month_start) & (df_transactions['Rentedato'] <= pd.Timestamp.now())
+        df_transactions = df_transactions[filter_mask]
 
-        self.live_value = self.lots * self.live_price
-        self.settled_value_live_exchange_rate = self.settled_value * self.live_exchange_rate
-
-        self.live_value_live_exchange_rate = self.live_value * self.live_exchange_rate
-
-    def __str__(self):
-        return self.direction + " " + str(self.lots) + " * " + self.ticker + " @ " + str(self.price) + " " + self.currency + " (" + str(self.settled_value) + ") on " + str(self.datetime)
+        # Assign labels to expenses based on the transaction text
+        df_transactions['Label'] = df_transactions.apply(transaction_labeller, axis='columns')
+        
+        return [Transaction(
+            authorised_date=row['Bogført'].date(),
+            text=row['Tekst'],
+            logged_date=row['Rentedato'].date(),
+            amount=row['Beløb'],
+            balance=row['Saldo'],
+            label=row['Label']
+        ) for index, row in df_transactions.iterrows()]
