@@ -7,22 +7,28 @@ from classes.investment_depot import InvestmentDepotReader
 from classes.person import PersonReader
 from classes.portfolio import Portfolio
 from classes.trade import TradeReader
+from classes.transaction import TransactionReader
 
 class PersonalFinanceManager:
-    def __init__(self, args: dict):
+    def __init__(self, args: dict, transaction_labeler):
         self.instruments_file = args['instruments_file']
         self.trades_file = args['trades_file']
         self.depots_file = args['depots_file']
         self.person_file = args['person_file']
-        self.cash_account_file = args['cash_account_file']
         self.transactions_file = args['transactions_file']
+        self.cash_account_file = args['cash_account_file']
+
+        self.transaction_labeler = transaction_labeler
 
     def run(self) -> dict:
         self.instruments = InstrumentReader.load(self.instruments_file)
         self.trades = TradeReader.load(self.trades_file)
         self.depots = InvestmentDepotReader.load(self.depots_file)
         self.person = PersonReader.load(self.person_file)
-        self.cash_account = CashAccountReader.load(self.cash_account_file, self.transactions_file)
+        self.transactions = TransactionReader.load(self.transactions_file, self.transaction_labeler)
+
+        latest_balance = self.transactions[0].balance
+        self.cash_account = CashAccountReader.load(self.cash_account_file, latest_balance)
 
         # Add instruments to trades
         for i in self.instruments:
