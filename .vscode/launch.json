@@ -9,15 +9,7 @@
             "type": "python",
             "request": "launch",
             "program": "${file}",
-            "console": "integratedTerminal",
-            "args": [
-                "C:/Users/Tom/OneDrive/Documents/Finances/data/instruments.csv",
-                "C:/Users/Tom/OneDrive/Documents/Finances/data/trades.csv",
-                "C:/Users/Tom/OneDrive/Documents/Finances/data/depots.csv",
-                "C:/Users/Tom/OneDrive/Documents/Finances/data/people.csv",
-                "C:/Users/Tom/OneDrive/Documents/Finances/data/cash_accounts.csv",
-                "C:/Users/Tom/OneDrive/Documents/Finances/data/poster.csv"
-            ]
+            "console": "integratedTerminal"
         }
     ]
 }
