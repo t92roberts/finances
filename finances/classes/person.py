@@ -44,4 +44,5 @@ class PersonReader:
         df_people = pd.read_csv(file_name)
         person = df_people.iloc[0]
 
+        # Cash buffer will eventually be based on estimated monthly expenses
         return Person(name=person['name'], date_of_birth=person['date_of_birth'], death_age=person['death_age'], cash_buffer=person['cash_buffer'])

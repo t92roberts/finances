@@ -8,6 +8,7 @@ from classes.person import PersonReader
 from classes.portfolio import Portfolio
 from classes.trade import TradeReader
 from classes.transaction import TransactionReader
+from classes.future_expense import FutureExpenseReader
 
 class PersonalFinanceManager:
     def __init__(self, args: dict):
@@ -17,6 +18,7 @@ class PersonalFinanceManager:
         self.person_file = args['person_file']
         self.transactions_file = args['transactions_file']
         self.cash_account_file = args['cash_account_file']
+        self.future_expenses_file = args['future_expenses_file']
         self.transaction_labeller = args['transaction_labeller']
         self.transactions_months = args['transactions_months']
 
@@ -30,6 +32,12 @@ class PersonalFinanceManager:
         latest_balance = self.transactions[0].balance
         self.cash_account = CashAccountReader.load(self.cash_account_file, latest_balance)
 
+        self.future_expenses = FutureExpenseReader.load(self.future_expenses_file)
+        future_expenses_amount = sum(fa.amount_dkk for fa in self.future_expenses)
+        
+        # Subtract future expenses from cash buffer
+        self.person.cash_buffer -= future_expenses_amount
+
         # Add instruments to trades
         for i in self.instruments:
             for t in self.trades:
@@ -42,7 +50,6 @@ class PersonalFinanceManager:
 
         self.investment_accounts = [InvestmentAccount(name="Investment Account", depots=self.depots)]
 
-        # Will eventually be replaced with a cash buffer based on monthly expenses
         fx_rate = stock_info.get_live_price("EURDKK=X")
         self.portfolio = Portfolio(name='Portfolio', cash_account=self.cash_account, investment_accounts=self.investment_accounts, investment_risk_type_allocations=self.person.investment_risk_type_allocations, cash_buffer=self.person.cash_buffer, fx_rate=fx_rate)
 

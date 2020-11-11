@@ -1,4 +1,5 @@
 from collections import defaultdict
+from math import floor
 from classes.cash_account import CashAccount
 
 class Portfolio:
@@ -162,6 +163,7 @@ class Portfolio:
                 values['live_price_dkk'] = live_prices[asset_name] * self.fx_rate
                 values['+buy/-sell'] = target_value - current_value - trade_cost
 
+            values['lots'] = floor(values['+buy/-sell'] / values['live_price_dkk'])
             values['target_value'] = target_value
             values['target_allocation'] = target_allocation
             values['current_value'] = current_value
