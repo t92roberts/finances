@@ -1,76 +1,7 @@
 from collections import defaultdict
 from math import floor
-from classes.cash_account import CashAccount
 
 class Portfolio:
-    def calculate_instrument_values(self) -> defaultdict(lambda: defaultdict(float)):
-        instrument_values = defaultdict(lambda: defaultdict(float))
-
-        for investment_account in self.investment_accounts:
-            investment_account_instrument_values = investment_account.instrument_values
-
-            for key in investment_account_instrument_values.keys():
-                instrument_values[key]['invested'] += investment_account_instrument_values[key]['invested']
-                instrument_values[key]['invested_todays_money'] += investment_account_instrument_values[key]['invested_todays_money']
-                instrument_values[key]['live_value'] += investment_account_instrument_values[key]['live_value']
-                instrument_values[key]['fx_change'] += investment_account_instrument_values[key]['fx_change']
-                instrument_values[key]['diff'] += investment_account_instrument_values[key]['diff']
-                instrument_values[key]['diff_fx_adj'] += investment_account_instrument_values[key]['diff_fx_adj']
-            
-                instrument_values[key]['fx_change_perc'] = instrument_values[key]['fx_change'] / instrument_values[key]['invested']
-                instrument_values[key]['diff_perc'] = instrument_values[key]['diff'] / instrument_values[key]['invested']
-                instrument_values[key]['diff_fx_adj_perc'] = instrument_values[key]['diff_fx_adj'] / instrument_values[key]['live_value']
-
-        return instrument_values
-
-    def calculate_cash_values(self) -> defaultdict(float):
-        cash_values = defaultdict(float)
-
-        for key, value in self.cash_account.cash_values().items():
-            cash_values[key] += value
-
-        return cash_values
-    
-    def calculate_total_investments_value(self) -> defaultdict(float):
-        total_values = defaultdict(float)
-
-        instrument_values = self.calculate_instrument_values()
-
-        for values in instrument_values.values():
-            total_values['invested'] += values['invested']
-            total_values['invested_todays_money'] += values['invested_todays_money']
-            total_values['live_value'] += values['live_value']
-            total_values['fx_change'] += values['fx_change']
-            total_values['diff'] += values['diff']
-            total_values['diff_fx_adj'] += values['diff_fx_adj']
-        
-        total_values['fx_change_perc'] = total_values['fx_change'] / total_values['invested']
-        total_values['diff_perc'] = total_values['diff'] / total_values['invested']
-        total_values['diff_fx_adj_perc'] = total_values['diff_fx_adj'] / total_values['live_value']
-
-        return total_values
-    
-    def calculate_cash_value(self) -> float:
-        cash_value = 0.0
-
-        for v in self.cash_values.values():
-            cash_value += v
-        
-        return cash_value
-
-    def calculate_net_worth(self) -> float:
-        net_worth = 0.0
-
-        instrument_values = self.calculate_total_investments_value()
-        cash_values = self.calculate_cash_values()
-
-        net_worth += instrument_values['live_value']
-
-        for value in cash_values.values():
-            net_worth += value
-
-        return net_worth
-
     def calculate_asset_allocation(self) -> dict:
         assets = defaultdict(float)
         total = 0.0
@@ -98,14 +29,6 @@ class Portfolio:
         asset_type_allocation['investments'] = 1 - asset_type_allocation['cash']
         
         return asset_type_allocation
-    
-    def instruments(self) -> set:
-        instruments = set()
-
-        for ia in self.investment_accounts:
-            instruments.update(ia.instruments())
-        
-        return instruments
     
     def calculate_target_investment_allocations(self) -> dict:
         instrument_allocations = {i: i.risk_level_target for i in self.instruments()}
@@ -177,10 +100,8 @@ class Portfolio:
         
         return diff
     
-    def __init__(self, name: str, cash_account: CashAccount, investment_accounts: list, investment_risk_type_allocations: dict, cash_buffer: float, fx_rate: float):
+    def __init__(self, name: str, investment_accounts: list, investment_risk_type_allocations: dict, cash_buffer: float, fx_rate: float):
         self.name = name
-
-        self.cash_account = cash_account
         self.investment_accounts = investment_accounts
         self.investment_risk_type_allocations = investment_risk_type_allocations
         self.cash_buffer = cash_buffer
