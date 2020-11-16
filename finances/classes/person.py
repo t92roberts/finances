@@ -21,7 +21,11 @@ def numberOfDays(y: int, m: int) -> int:
 
 class PersonReader:
     @staticmethod
-    def prep_data(row: pd.Series) -> pd.Series:
+    def prep_data(row: pd.Series, str_columns: list[str]) -> pd.Series:
+        for col in row.keys():
+            if col in str_columns:
+                row[col] = row[col].upper()
+
         row['AGE_DELTA'] = relativedelta(date.today(), row['DATE_OF_BIRTH'])
         days_in_month = numberOfDays(row['DATE_OF_BIRTH'].year, row['DATE_OF_BIRTH'].month)
         row['AGE'] = row['AGE_DELTA'].years + (row['AGE_DELTA'].months / 12) + ((row['AGE_DELTA'].days / days_in_month) / 12)
@@ -37,8 +41,9 @@ class PersonReader:
         df_people.columns = df_people.columns.str.upper()
 
         date_columns = ['DATE_OF_BIRTH']
+        str_columns = ['CASH_BUFFER_CURRENCY']
 
         for col in date_columns:
             df_people[col] = pd.to_datetime(df_people[col], format='%Y-%m-%d')
         
-        return df_people.apply(PersonReader.prep_data, axis='columns')
+        return df_people.apply(PersonReader.prep_data, str_columns=str_columns, axis='columns')
