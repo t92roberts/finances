@@ -13,21 +13,27 @@ class FutureExpense:
 
 class FutureExpenseReader:
     @staticmethod
-    def load(file_name: str) -> list[FutureExpense]:
+    def convert_to_dkk(row: pd.Series, fx_rates: dict) -> float:
+        amount = row['amount']
+        currency = row['currency'].upper()
+
+        if currency == 'DKK':
+            return amount
+
+        return amount * fx_rates[currency]
+
+    @staticmethod
+    def load(file_name: str) -> pd.DataFrame:
         df_expenses = pd.read_csv(file_name)
+        currencies = df_expenses['currency'].unique()
 
-        expenses = []
-        live_exchange_rates = {'DKK': 1.0}
+        fx_rates = {'DKK': 1.0}
 
-        for index, row in df_expenses.iterrows():
-            currency = row['currency'].upper()
-            if currency not in live_exchange_rates:
-                live_exchange_rates[currency] = stock_info.get_live_price(currency + "DKK=X")
-            
-            amount_dkk = row['amount'] * live_exchange_rates[currency]
-        
-            expenses.append(
-                FutureExpense(date=row['date'], description=row['description'], amount=row['amount'], currency=row['currency'], amount_dkk=amount_dkk)
-            )
-        
-        return expenses
+        for c in currencies:
+            c = c.upper()
+            if c != 'DKK':
+                fx_rates[c] = stock_info.get_live_price(c + "DKK=X")
+
+        df_expenses['amount_dkk'] = df_expenses.apply(FutureExpenseReader.convert_to_dkk, fx_rates=fx_rates, axis='columns')
+
+        return df_expenses
