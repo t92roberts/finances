@@ -12,12 +12,11 @@ class PersonalFinanceManager:
     def __init__(self, args: dict):
         self.trades_file = args['trades_file']
         self.person_file = args['person_file']
-        self.depots_file = args['depots_file']
         self.instruments_file = args['instruments_file']
         self.transactions_file = args['transactions_file']
+        self.future_expenses_file = args['future_expenses_file']
         self.transaction_labeller = args['transaction_labeller']
         self.transactions_months = args['transactions_months']
-        self.future_expenses_file = args['future_expenses_file']
     
     def targets(self, row, risk_targets):
         risk_level = row['INSTRUMENT_RISK_LEVEL']
@@ -28,7 +27,6 @@ class PersonalFinanceManager:
     
     def run(self) -> dict:
         trades = TradeReader.load(self.trades_file)
-        depots = InvestmentDepotReader.load(self.depots_file)
         instruments = InstrumentReader.load(self.instruments_file)
         person = PersonReader.load(self.person_file)
         transactions = TransactionReader.load(self.transactions_file, self.transaction_labeller, self.transactions_months)
@@ -37,25 +35,36 @@ class PersonalFinanceManager:
         person['CASH_BALANCE'] = latest_balance
         person['CASH_BALANCE_CURRENCY'] = 'DKK'
 
-        #self.data = self.trades.merge(self.depots, how='left', left_on='DEPOT_ID', right_on='DEPOT_ID', suffixes=['_TRADE', '_DEPOT'])
-        #self.data = self.data.merge(self.person, how='left', left_on='DEPOT_OWNER', right_on='PERSON_NAME', suffixes=['_DEPOT', '_PERSON'])
-        #self.data = self.trades.merge(self.instruments, how='left', left_on='TICKER', right_on='TICKER', suffixes=['_TRADE', '_INSTRUMENT'])
-        #print(self.data.columns)
-
         # Calculate current investment values
         instrument_live_values = trades.groupby(['TICKER'])['LIVE_VALUE_LIVE_EXCHANGE_RATE'].sum().reset_index()
-        instrument_live_values.rename(columns = {'LIVE_VALUE_LIVE_EXCHANGE_RATE': 'LIVE_VALUE'}, inplace = True)
+        instrument_live_values.rename(columns = {'LIVE_VALUE_LIVE_EXCHANGE_RATE': 'CURRENT_VALUE'}, inplace = True)
+
+        # Get live prices
+        live_prices = trades.drop_duplicates(['TICKER', 'LIVE_PRICE_LIVE_EXCHANGE_RATE'])[['TICKER', 'LIVE_PRICE_LIVE_EXCHANGE_RATE']]
+        live_prices.rename(columns = {'LIVE_PRICE_LIVE_EXCHANGE_RATE': 'LIVE_PRICE'}, inplace = True)
+        cash_row = {
+            'TICKER': 'DKK',
+            'LIVE_PRICE': 1.0
+        }
+        live_prices = live_prices.append(cash_row, ignore_index=True)
 
         # Calculate current cash value
         cash_values = person.loc[:,('CASH_BALANCE','CASH_BALANCE_CURRENCY')]
-        cash_values.rename(columns = {'CASH_BALANCE_CURRENCY': 'TICKER', 'CASH_BALANCE': 'LIVE_VALUE'}, inplace = True)
+        cash_values.rename(columns = {'CASH_BALANCE_CURRENCY': 'TICKER', 'CASH_BALANCE': 'CURRENT_VALUE'}, inplace = True)
 
         # Combine investments and cash
         current_values = pd.concat([instrument_live_values, cash_values], ignore_index=True)
-        net_worth = current_values['LIVE_VALUE'].sum()
+        net_worth = current_values['CURRENT_VALUE'].sum()
+
+        # Get future expenses
+        self.future_expenses = FutureExpenseReader.load(self.future_expenses_file)
+        future_expenses_amount = self.future_expenses['AMOUNT_DKK'].sum()
+        
+        # Subtract future expenses from cash buffer
+        cash_target_value = person.iloc[0]['CASH_BUFFER'] - future_expenses_amount
 
         # Cash target is the % of the cash buffer of the total net worth
-        cash_target_allocation = person.iloc[0]['CASH_BUFFER'] / net_worth
+        cash_target_allocation = cash_target_value / net_worth
 
         # Calculate investment targets based on the person's high/low risk appetite
         investment_target_allocation = 1 - cash_target_allocation
@@ -80,10 +89,9 @@ class PersonalFinanceManager:
         }
 
         instrument_targets = instrument_targets.append(cash_row, ignore_index=True)
-        print(instrument_targets)
 
         # Calculate current % allocation of net worth
-        current_values['CURRENT_ALLOCATION'] = current_values['LIVE_VALUE'] / net_worth
+        current_values['CURRENT_ALLOCATION'] = current_values['CURRENT_VALUE'] / net_worth
 
         final = instrument_targets.merge(current_values)
         final['TARGET_VALUE'] = net_worth * final['TARGET_ALLOCATION']
@@ -92,39 +100,15 @@ class PersonalFinanceManager:
             how='left'
         )
 
-        final = final[['INSTRUMENT_SHORT_NAME', 'TARGET_ALLOCATION', 'LIVE_VALUE', 'CURRENT_ALLOCATION', 'TARGET_VALUE']]
-        final = final.sort_values(by='LIVE_VALUE', ascending=False).reset_index(drop=True)
-        print(final)
-        exit(0)
+        final = final.merge(
+            live_prices,
+            how='left'
+        )
 
-        self.future_expenses = FutureExpenseReader.load(self.future_expenses_file)
-        future_expenses_amount = self.future_expenses['amount_dkk'].sum()
-        
-        # Subtract future expenses from cash buffer
-        self.person.cash_buffer -= future_expenses_amount
+        final.rename(columns = {'INSTRUMENT_SHORT_NAME': 'ASSET'}, inplace = True)
 
-        # Add instruments to trades
-        for i in self.instruments:
-            for t in self.trades:
-                if t.isin == i.isin:
-                    t.instrument = i
+        final['+ BUY/- SELL'] = final['TARGET_VALUE'] - final['CURRENT_VALUE']
+        final['LOTS'] = final['+ BUY/- SELL'] / final['LIVE_PRICE']
 
-        # Add the trades to investment depots
-        for d in self.depots:
-            d.add_trades(self.trades)
-
-        self.investment_accounts = [InvestmentAccount(name="Investment Account", depots=self.depots)]
-
-        fx_rate = stock_info.get_live_price("EURDKK=X")
-        self.portfolio = Portfolio(name='Portfolio', cash_account=self.cash_account, investment_accounts=self.investment_accounts, investment_risk_type_allocations=self.person.investment_risk_type_allocations, cash_buffer=self.person.cash_buffer, fx_rate=fx_rate)
-
-        return {
-            'instruments': self.instruments,
-            'trades': self.trades,
-            'depots': self.depots,
-            'person': self.person,
-            'transactions': self.transactions,
-            'cash_account': self.cash_account,
-            'investment_accounts': self.investment_accounts,
-            'portfolio': self.portfolio
-        }
+        final = final[['ASSET', 'TARGET_ALLOCATION', 'CURRENT_VALUE', 'LIVE_PRICE', 'CURRENT_ALLOCATION', 'TARGET_VALUE', '+ BUY/- SELL', 'LOTS']]
+        return final.sort_values(by=['CURRENT_VALUE'], ascending=False).reset_index(drop=True)

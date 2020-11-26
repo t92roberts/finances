@@ -14,8 +14,8 @@ class FutureExpense:
 class FutureExpenseReader:
     @staticmethod
     def convert_to_dkk(row: pd.Series, fx_rates: dict) -> float:
-        amount = row['amount']
-        currency = row['currency'].upper()
+        amount = row['AMOUNT']
+        currency = row['CURRENCY'].upper()
 
         if currency == 'DKK':
             return amount
@@ -24,8 +24,9 @@ class FutureExpenseReader:
 
     @staticmethod
     def load(file_name: str) -> pd.DataFrame:
-        df_expenses = pd.read_csv(file_name)
-        currencies = df_expenses['currency'].unique()
+        df_future_expenses = pd.read_csv(file_name)
+        df_future_expenses.columns = df_future_expenses.columns.str.upper()
+        currencies = df_future_expenses['CURRENCY'].unique()
 
         fx_rates = {'DKK': 1.0}
 
@@ -34,6 +35,6 @@ class FutureExpenseReader:
             if c != 'DKK':
                 fx_rates[c] = stock_info.get_live_price(c + "DKK=X")
 
-        df_expenses['amount_dkk'] = df_expenses.apply(FutureExpenseReader.convert_to_dkk, fx_rates=fx_rates, axis='columns')
+        df_future_expenses['AMOUNT_DKK'] = df_future_expenses.apply(FutureExpenseReader.convert_to_dkk, fx_rates=fx_rates, axis='columns')
 
-        return df_expenses
+        return df_future_expenses
