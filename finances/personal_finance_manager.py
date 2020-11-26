@@ -1,65 +1,150 @@
-from yahoo_fin import stock_info
+import pandas as pd
 
-from classes.cash_account import CashAccountReader
 from classes.instrument import InstrumentReader
-from classes.investment_account import InvestmentAccount
-from classes.investment_depot import InvestmentDepotReader
 from classes.person import PersonReader
-from classes.portfolio import Portfolio
 from classes.trade import TradeReader
 from classes.transaction import TransactionReader
 from classes.future_expense import FutureExpenseReader
 
 class PersonalFinanceManager:
     def __init__(self, args: dict):
-        self.instruments_file = args['instruments_file']
         self.trades_file = args['trades_file']
-        self.depots_file = args['depots_file']
         self.person_file = args['person_file']
+        self.instruments_file = args['instruments_file']
         self.transactions_file = args['transactions_file']
-        self.cash_account_file = args['cash_account_file']
         self.future_expenses_file = args['future_expenses_file']
         self.transaction_labeller = args['transaction_labeller']
         self.transactions_months = args['transactions_months']
+    
+    def targets(self, row, risk_targets):
+        # Combine the target allocation % of each risk type with the target allocation % of each instrument in each risk type
+        risk_level = row['INSTRUMENT_RISK_LEVEL']
+        risk_level_target = risk_targets[risk_level]
+        row['TARGET_ALLOCATION'] = risk_level_target * row['INSTRUMENT_TYPE_ALLOCATION']
 
+        return row
+    
+    def rebalancing(self, row):
+        row['+ BUY/- SELL'] = row['TARGET_VALUE'] - row['CURRENT_VALUE']
+        row['LOTS'] = row['+ BUY/- SELL'] / row['LIVE_PRICE']
+
+        # Taken from https://www.bogleheads.org/blog/2020/08/08/the-elusive-rebalancing-bonus-part-1/
+        # Calculate how far asset allocations have deviated from the target allocation
+        current_allocation = row['CURRENT_ALLOCATION']
+        target_allocation = row['TARGET_ALLOCATION']
+
+        row['ABSOLUTE_DIFF'] = current_allocation - target_allocation
+        row['RELATIVE_DIFF'] = current_allocation / target_allocation - 1
+        row['ADAPTIVE_DIFF'] = abs(current_allocation - target_allocation) / (min(current_allocation, target_allocation) - current_allocation * target_allocation)
+
+        # Flag assets that have deviated past the threshold
+        threshold = 0.15
+        if row['ABSOLUTE_DIFF'] <= -threshold or row['RELATIVE_DIFF'] <= -threshold or row['ADAPTIVE_DIFF'] <= -threshold:
+            row['REBALANCE'] = True
+        elif row['ABSOLUTE_DIFF'] >= threshold or row['RELATIVE_DIFF'] >= threshold or row['ADAPTIVE_DIFF'] >= threshold:
+            row['REBALANCE'] = True
+        else:
+            row['REBALANCE'] = False
+        
+        return row
+    
+    def multiply_percentages(self, row):
+        # For better readability
+        row['TARGET_ALLOCATION'] *= 100.0
+        row['CURRENT_ALLOCATION'] *= 100.0
+        row['ABSOLUTE_DIFF'] *= 100.0
+        row['RELATIVE_DIFF'] *= 100.0
+        row['ADAPTIVE_DIFF'] *= 100.0
+
+        return row
+    
     def run(self) -> dict:
-        self.instruments = InstrumentReader.load(self.instruments_file)
-        self.trades = TradeReader.load(self.trades_file)
-        self.depots = InvestmentDepotReader.load(self.depots_file)
-        self.person = PersonReader.load(self.person_file)
-        self.transactions = TransactionReader.load(self.transactions_file, self.transaction_labeller, self.transactions_months)
+        # Load the data files
+        trades = TradeReader.load(self.trades_file)
+        instruments = InstrumentReader.load(self.instruments_file)
+        person = PersonReader.load(self.person_file)
+        transactions = TransactionReader.load(self.transactions_file, self.transaction_labeller, self.transactions_months)
 
-        latest_balance = self.transactions[0].balance
-        self.cash_account = CashAccountReader.load(self.cash_account_file, latest_balance)
+        # Get the latest cash balance from the latest transaction
+        person['CASH_BALANCE'] = transactions.iloc[0]['BALANCE']
+        person['CASH_BALANCE_CURRENCY'] = 'DKK'
 
+        # Use the person's cash balance to create a cash value to combine with the investment instruments later
+        cash_values = person.loc[:,('CASH_BALANCE','CASH_BALANCE_CURRENCY')]
+        cash_values.rename(columns = {'CASH_BALANCE_CURRENCY': 'TICKER', 'CASH_BALANCE': 'CURRENT_VALUE'}, inplace = True)
+
+        # Calculate the current value of investments
+        instrument_live_values = trades.groupby(['TICKER'])['LIVE_VALUE_LIVE_EXCHANGE_RATE'].sum().reset_index()
+        instrument_live_values.rename(columns = {'LIVE_VALUE_LIVE_EXCHANGE_RATE': 'CURRENT_VALUE'}, inplace = True)
+
+        # Get the live prices of investment instruments
+        live_prices = trades.drop_duplicates(['TICKER', 'LIVE_PRICE_LIVE_EXCHANGE_RATE'])[['TICKER', 'LIVE_PRICE_LIVE_EXCHANGE_RATE']]
+        live_prices.rename(columns = {'LIVE_PRICE_LIVE_EXCHANGE_RATE': 'LIVE_PRICE'}, inplace = True)
+
+        # Append the cash value to the live prices
+        cash_row = {
+            'TICKER': 'DKK',
+            'LIVE_PRICE': 1.0
+        }
+        live_prices = live_prices.append(cash_row, ignore_index=True)
+
+        # Combine investments and cash
+        current_values = pd.concat([instrument_live_values, cash_values], ignore_index=True)
+        net_worth = current_values['CURRENT_VALUE'].sum()
+
+        # Get future expenses
         self.future_expenses = FutureExpenseReader.load(self.future_expenses_file)
-        future_expenses_amount = sum(fa.amount_dkk for fa in self.future_expenses)
+        future_expenses_amount = self.future_expenses['AMOUNT_DKK'].sum()
         
         # Subtract future expenses from cash buffer
-        self.person.cash_buffer -= future_expenses_amount
+        cash_target_value = person.iloc[0]['CASH_BUFFER'] - future_expenses_amount
 
-        # Add instruments to trades
-        for i in self.instruments:
-            for t in self.trades:
-                if t.isin == i.isin:
-                    t.instrument = i
+        # Cash target is the % of the cash buffer of the total net worth
+        cash_target_allocation = cash_target_value / net_worth
 
-        # Add the trades to investment depots
-        for d in self.depots:
-            d.add_trades(self.trades)
+        # Calculate investment targets based on the person's high/low risk appetite
+        investment_target_allocation = 1 - cash_target_allocation
+        investment_low_risk_target_allocation = investment_target_allocation * person.iloc[0]['LOW_RISK_ALLOCATION']
+        investment_high_risk_target_allocation = investment_target_allocation * person.iloc[0]['HIGH_RISK_ALLOCATION']
 
-        self.investment_accounts = [InvestmentAccount(name="Investment Account", depots=self.depots)]
-
-        fx_rate = stock_info.get_live_price("EURDKK=X")
-        self.portfolio = Portfolio(name='Portfolio', cash_account=self.cash_account, investment_accounts=self.investment_accounts, investment_risk_type_allocations=self.person.investment_risk_type_allocations, cash_buffer=self.person.cash_buffer, fx_rate=fx_rate)
-
-        return {
-            'instruments': self.instruments,
-            'trades': self.trades,
-            'depots': self.depots,
-            'person': self.person,
-            'transactions': self.transactions,
-            'cash_account': self.cash_account,
-            'investment_accounts': self.investment_accounts,
-            'portfolio': self.portfolio
+        # Apply the risk targets to each instrument to calculate its target % of total net worth
+        risk_targets = {
+            "HIGH": investment_high_risk_target_allocation,
+            "LOW": investment_low_risk_target_allocation
         }
+
+        # Combine the investment targets with the risk level targets
+        instrument_targets = instruments.apply(self.targets, risk_targets=risk_targets, axis='columns')
+        instrument_targets = instrument_targets[['TICKER', 'TARGET_ALLOCATION', 'INSTRUMENT_SHORT_NAME']]
+
+        # Add the cash target to the instrument targets
+        cash_row = {
+            'TICKER': 'DKK',
+            'TARGET_ALLOCATION': cash_target_allocation,
+            'INSTRUMENT_SHORT_NAME': 'Cash'
+        }
+
+        instrument_targets = instrument_targets.append(cash_row, ignore_index=True)
+
+        # Calculate current allocation as a % of total net worth
+        current_values['CURRENT_ALLOCATION'] = current_values['CURRENT_VALUE'] / net_worth
+
+        final = instrument_targets.merge(current_values)
+        final['TARGET_VALUE'] = net_worth * final['TARGET_ALLOCATION']
+
+        # Merge instrument data
+        final = final.merge(instruments[['TICKER', 'INSTRUMENT_SHORT_NAME']], how='left')
+        final.rename(columns = {'INSTRUMENT_SHORT_NAME': 'ASSET'}, inplace = True)
+
+        # Merge live prices
+        final = final.merge(live_prices, how='left')
+
+        # Calculate stats used in rebalancing the portfolio
+        final = final.apply(self.rebalancing, axis='columns')
+        final = final.apply(self.multiply_percentages, axis='columns')
+
+        # Re-order the columns and sort by current value
+        final = final[['ASSET', 'TARGET_ALLOCATION', 'CURRENT_VALUE', 'LIVE_PRICE', 'CURRENT_ALLOCATION', 'TARGET_VALUE', '+ BUY/- SELL', 'LOTS', 'ABSOLUTE_DIFF', 'RELATIVE_DIFF', 'ADAPTIVE_DIFF', 'REBALANCE']]
+        final = final.sort_values(by=['CURRENT_VALUE'], ascending=False).reset_index(drop=True)
+
+        return final

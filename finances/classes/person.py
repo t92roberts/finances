@@ -19,30 +19,31 @@ def numberOfDays(y: int, m: int) -> int:
         return 30
 
 
-class Person:
-    def __init__(self, name: str, date_of_birth: str, death_age: float, cash_buffer: float):
-        self.name = name
-        self.date_of_birth = date.fromisoformat(date_of_birth)
-        self.death_age = death_age
-        self.cash_buffer = cash_buffer
-
-        self.age_delta = relativedelta(date.today(), self.date_of_birth)
-        days_in_month = numberOfDays(self.date_of_birth.year, self.date_of_birth.month)
-        self.age = self.age_delta.years + (self.age_delta.months / 12) + ((self.age_delta.days / days_in_month) / 12)
-
-        self.progress = self.age / self.death_age
-
-        self.investment_risk_type_allocations = {
-            'low': self.progress,
-            'high': 1 - self.progress
-        }
-
-
 class PersonReader:
     @staticmethod
-    def load(file_name: str) -> Person:
-        df_people = pd.read_csv(file_name)
-        person = df_people.iloc[0]
+    def prep_data(row: pd.Series, str_columns: list[str]) -> pd.Series:
+        for col in row.keys():
+            if col in str_columns:
+                row[col] = row[col].upper()
 
-        # Cash buffer will eventually be based on estimated monthly expenses
-        return Person(name=person['name'], date_of_birth=person['date_of_birth'], death_age=person['death_age'], cash_buffer=person['cash_buffer'])
+        row['AGE_DELTA'] = relativedelta(date.today(), row['DATE_OF_BIRTH'])
+        days_in_month = numberOfDays(row['DATE_OF_BIRTH'].year, row['DATE_OF_BIRTH'].month)
+        row['AGE'] = row['AGE_DELTA'].years + (row['AGE_DELTA'].months / 12) + ((row['AGE_DELTA'].days / days_in_month) / 12)
+
+        row['LOW_RISK_ALLOCATION'] = row['AGE'] / row['DEATH_AGE']
+        row['HIGH_RISK_ALLOCATION'] = 1 - row['LOW_RISK_ALLOCATION']
+
+        return row
+
+    @staticmethod
+    def load(file_name: str) -> pd.DataFrame:
+        df_people = pd.read_csv(file_name)
+        df_people.columns = df_people.columns.str.upper()
+
+        date_columns = ['DATE_OF_BIRTH']
+        str_columns = ['CASH_BUFFER_CURRENCY']
+
+        for col in date_columns:
+            df_people[col] = pd.to_datetime(df_people[col], format='%Y-%m-%d')
+        
+        return df_people.apply(PersonReader.prep_data, str_columns=str_columns, axis='columns')

@@ -1,67 +1,65 @@
-from datetime import datetime
-
 import pandas as pd
 from yahoo_fin import stock_info
-
-class Trade:
-    def __init__(self,
-                order: str, direction: str, depot: str, isin: str, ticker: str, lots: float, datetime: datetime,
-                price: float, currency: str, live_price: float, exchange_rate: float, live_exchange_rate: float, brokerage: float):
-        self.order = order
-        self.direction = direction
-        self.depot = depot
-        self.isin = isin
-        self.ticker = ticker
-        self.datetime = datetime
-        self.brokerage = brokerage
-
-        if self.direction.lower() in ['buy', 'b', 'køb', 'k']:
-            self.lots = lots
-        elif self.direction.lower() in ['sell', 's', 'sælge']:
-            self.lots = -lots
-
-        self.price = price
-        self.currency = currency
-        self.live_price = live_price
-
-        self.exchange_rate = exchange_rate
-        self.live_exchange_rate = live_exchange_rate
-
-        self.settled_value = self.lots * self.price
-        self.settled_value_settled_exchange_rate = self.settled_value * self.exchange_rate
-
-        self.live_value = self.lots * self.live_price
-        self.settled_value_live_exchange_rate = self.settled_value * self.live_exchange_rate
-
-        self.live_value_live_exchange_rate = self.live_value * self.live_exchange_rate
 
 
 class TradeReader:
     @staticmethod
-    def load(file_name: str) -> list[Trade]:
-        df_trades = pd.read_csv(file_name)
-        trades = []
+    def clean(row, str_columns):
+        for col in row.keys():
+            if col in str_columns:
+                row[col] = row[col].upper()
 
-        instrument_live_prices = {}
-        live_exchange_rates = {}
+        return row
+    
+    @staticmethod
+    def add_live_values(row, live_prices, live_fx_rates):
+        row['LIVE_PRICE'] = live_prices[row['TICKER']]
+        row['LIVE_EXCHANGE_RATE'] = live_fx_rates[row['CURRENCY']]
+        row['LIVE_PRICE_LIVE_EXCHANGE_RATE'] = row['LIVE_PRICE'] * row['LIVE_EXCHANGE_RATE']
 
-        for index, row in df_trades.iterrows():
-            # Cache currency exchange rates
-            if row['currency'] not in live_exchange_rates:
-                live_exchange_rates[row['currency']] = stock_info.get_live_price(row['currency'] + "DKK=X")
-            
-            # Cache live instrument prices
-            if row['ticker'] not in instrument_live_prices:
-                instrument_live_prices[row['ticker']] = stock_info.get_live_price(row['ticker'])
-
-            trades.append(
-                Trade(
-                    order=row['order'], direction=row['direction'], depot=row['depot'], isin=row['isin'], ticker=row['ticker'],
-                    lots=row['lots'], datetime=row['datetime'],
-                    price=row['price'], currency=row['currency'], live_price=instrument_live_prices[row['ticker']],
-                    exchange_rate=row['exchange_rate'], live_exchange_rate=live_exchange_rates[row['currency']],
-                    brokerage=row['brokerage']
-                )
-            )
+        if row['DIRECTION'] in ['BUY', 'B', 'KØB', 'K']:
+            lots_modifier = 1.0
+        elif row['DIRECTION'] in ['SELL', 'S', 'SÆLGE']:
+            lots_modifier = -1.0
         
-        return trades
+        row['BROKERAGE_SETTLED_EXCHANGE_RATE'] = row['BROKERAGE'] * row['EXCHANGE_RATE']
+        row['BROKERAGE_LIVE_EXCHANGE_RATE'] = row['BROKERAGE'] * row['LIVE_EXCHANGE_RATE']
+        
+        row['SETTLED_VALUE'] = lots_modifier * row['LOTS'] * row['PRICE']
+        row['SETTLED_VALUE_SETTLED_EXCHANGE_RATE'] = row['SETTLED_VALUE'] * row['EXCHANGE_RATE']
+
+        row['LIVE_VALUE'] = lots_modifier * row['LOTS'] * row['LIVE_PRICE']
+        row['SETTLED_VALUE_LIVE_EXCHANGE_RATE'] = row['SETTLED_VALUE'] * row['LIVE_EXCHANGE_RATE']
+
+        row['LIVE_VALUE_LIVE_EXCHANGE_RATE'] = row['LIVE_VALUE'] * row['LIVE_EXCHANGE_RATE']
+
+        row['FX_CHANGE'] = row['SETTLED_VALUE_LIVE_EXCHANGE_RATE'] - row['SETTLED_VALUE_SETTLED_EXCHANGE_RATE']
+        row['VALUE_DIFF'] = row['LIVE_VALUE_LIVE_EXCHANGE_RATE'] - row['SETTLED_VALUE_SETTLED_EXCHANGE_RATE']
+        row['VALUE_DIFF_FX_ADJ'] = row['VALUE_DIFF'] + row['FX_CHANGE']
+        
+        return row
+
+    @staticmethod
+    def load(file_name: str) -> pd.DataFrame:
+        df_trades = pd.read_csv(file_name)
+        df_trades.columns = df_trades.columns.str.upper()
+
+        str_columns = ['DIRECTION', 'ISIN', 'TICKER', 'CURRENCY']
+        df_trades.apply(TradeReader.clean, str_columns=str_columns, axis='columns')
+
+        live_fx_rates = dict()
+        currencies = df_trades['CURRENCY'].unique()   
+
+        for c in currencies:
+            if c == "DKK":
+                live_fx_rates[c] = 1.0
+            else:
+                live_fx_rates[c] = stock_info.get_live_price(c + "DKK=X")
+
+        live_prices = dict()
+        tickers = df_trades['TICKER'].unique()
+        
+        for i in tickers:
+            live_prices[i] = stock_info.get_live_price(i)
+        
+        return df_trades.apply(TradeReader.add_live_values, live_prices=live_prices, live_fx_rates=live_fx_rates, axis='columns')
