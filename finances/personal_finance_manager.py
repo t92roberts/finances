@@ -1,9 +1,7 @@
 import pandas as pd
 
 from classes.instrument import InstrumentReader
-from classes.investment_depot import InvestmentDepotReader
 from classes.person import PersonReader
-from classes.portfolio import Portfolio
 from classes.trade import TradeReader
 from classes.transaction import TransactionReader
 from classes.future_expense import FutureExpenseReader

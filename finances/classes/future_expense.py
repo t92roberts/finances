@@ -3,14 +3,6 @@ from datetime import date
 import pandas as pd
 from yahoo_fin import stock_info
 
-class FutureExpense:
-    def __init__(self, date: date, description: str, amount: float, currency: str, amount_dkk: float):
-        self.date = date
-        self.description = description
-        self.amount = amount
-        self.currency = currency
-        self.amount_dkk = amount_dkk
-
 class FutureExpenseReader:
     @staticmethod
     def convert_to_dkk(row: pd.Series, fx_rates: dict) -> float:
