@@ -48,9 +48,7 @@ class TradeReader:
         df_trades.apply(TradeReader.clean, str_columns=str_columns, axis='columns')
 
         live_fx_rates = dict()
-        currencies = df_trades['CURRENCY'].unique()        
-        live_prices = dict()
-        tickers = df_trades['TICKER'].unique()
+        currencies = df_trades['CURRENCY'].unique()   
 
         for c in currencies:
             if c == "DKK":
@@ -58,6 +56,9 @@ class TradeReader:
             else:
                 live_fx_rates[c] = stock_info.get_live_price(c + "DKK=X")
 
+        live_prices = dict()
+        tickers = df_trades['TICKER'].unique()
+        
         for i in tickers:
             live_prices[i] = stock_info.get_live_price(i)
         

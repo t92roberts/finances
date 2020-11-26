@@ -49,7 +49,7 @@ class PersonalFinanceManager:
         return row
     
     def multiply_percentages(self, row):
-        # For easier readability
+        # For better readability
         row['TARGET_ALLOCATION'] *= 100.0
         row['CURRENT_ALLOCATION'] *= 100.0
         row['ABSOLUTE_DIFF'] *= 100.0
