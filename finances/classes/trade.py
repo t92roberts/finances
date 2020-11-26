@@ -15,25 +15,23 @@ class TradeReader:
     def add_live_values(row, live_prices, live_fx_rates):
         row['LIVE_PRICE'] = live_prices[row['TICKER']]
         row['LIVE_EXCHANGE_RATE'] = live_fx_rates[row['CURRENCY']]
+        row['LIVE_PRICE_LIVE_EXCHANGE_RATE'] = row['LIVE_PRICE'] * row['LIVE_EXCHANGE_RATE']
 
         if row['DIRECTION'] in ['BUY', 'B', 'KØB', 'K']:
             lots_modifier = 1.0
         elif row['DIRECTION'] in ['SELL', 'S', 'SÆLGE']:
             lots_modifier = -1.0
         
-        row['SETTLED_BROKERAGE'] = row['BROKERAGE'] * row['EXCHANGE_RATE']
-        row['LIVE_BROKERAGE'] = row['BROKERAGE'] * row['LIVE_EXCHANGE_RATE']
+        row['BROKERAGE_SETTLED_EXCHANGE_RATE'] = row['BROKERAGE'] * row['EXCHANGE_RATE']
+        row['BROKERAGE_LIVE_EXCHANGE_RATE'] = row['BROKERAGE'] * row['LIVE_EXCHANGE_RATE']
         
         row['SETTLED_VALUE'] = lots_modifier * row['LOTS'] * row['PRICE']
         row['SETTLED_VALUE_SETTLED_EXCHANGE_RATE'] = row['SETTLED_VALUE'] * row['EXCHANGE_RATE']
-        row['SETTLED_VALUE_SETTLED_EXCHANGE_RATE_SETTLED_BROKERAGE'] = row['SETTLED_VALUE_SETTLED_EXCHANGE_RATE'] + row['SETTLED_BROKERAGE']
 
         row['LIVE_VALUE'] = lots_modifier * row['LOTS'] * row['LIVE_PRICE']
         row['SETTLED_VALUE_LIVE_EXCHANGE_RATE'] = row['SETTLED_VALUE'] * row['LIVE_EXCHANGE_RATE']
-        row['SETTLED_VALUE_LIVE_EXCHANGE_RATE_LIVE_BROKERAGE'] = row['SETTLED_VALUE_LIVE_EXCHANGE_RATE'] + row['LIVE_BROKERAGE']
 
         row['LIVE_VALUE_LIVE_EXCHANGE_RATE'] = row['LIVE_VALUE'] * row['LIVE_EXCHANGE_RATE']
-        row['LIVE_VALUE_LIVE_EXCHANGE_RATE_LIVE_BROKERAGE'] = row['LIVE_VALUE_LIVE_EXCHANGE_RATE'] + row['LIVE_BROKERAGE']
 
         row['FX_CHANGE'] = row['SETTLED_VALUE_LIVE_EXCHANGE_RATE'] - row['SETTLED_VALUE_SETTLED_EXCHANGE_RATE']
         row['VALUE_DIFF'] = row['LIVE_VALUE_LIVE_EXCHANGE_RATE'] - row['SETTLED_VALUE_SETTLED_EXCHANGE_RATE']
