@@ -58,12 +58,11 @@ class PersonalFinanceManager:
 
         return row
     
-    def run(self) -> dict:
+    def run(self, override=None) -> dict:
         # Load the data files
-        trades = TradeReader.load(self.trades_file)
-        instruments = InstrumentReader.load(self.instruments_file)
-        person = PersonReader.load(self.person_file)
-        transactions = TransactionReader.load(self.transactions_file, self.transaction_labeller, self.transactions_months)
+        instruments = InstrumentReader.load(file_name=self.instruments_file)
+        person = PersonReader.load(file_name=self.person_file)
+        transactions = TransactionReader.load(file_name=self.transactions_file, transaction_labeller=self.transaction_labeller, months=self.transactions_months)
 
         # Get the latest cash balance from the latest transaction
         person['CASH_BALANCE'] = transactions.iloc[0]['BALANCE']
@@ -73,13 +72,24 @@ class PersonalFinanceManager:
         cash_values = person.loc[:,('CASH_BALANCE','CASH_BALANCE_CURRENCY')]
         cash_values.rename(columns = {'CASH_BALANCE_CURRENCY': 'TICKER', 'CASH_BALANCE': 'CURRENT_VALUE'}, inplace = True)
 
-        # Calculate the current value of investments
-        instrument_live_values = trades.groupby(['TICKER'])['LIVE_VALUE_LIVE_EXCHANGE_RATE'].sum().reset_index()
-        instrument_live_values.rename(columns = {'LIVE_VALUE_LIVE_EXCHANGE_RATE': 'CURRENT_VALUE'}, inplace = True)
+        if override is None:
+            # Calculate the portfolio value using the trades and fetching live prices
+            trades = TradeReader.load(file_name=self.trades_file)
+            instrument_live_values = trades.groupby(['TICKER'])['LIVE_VALUE_LIVE_EXCHANGE_RATE'].sum().reset_index()
+            instrument_live_values.rename(columns = {'LIVE_VALUE_LIVE_EXCHANGE_RATE': 'CURRENT_VALUE'}, inplace = True)
 
-        # Get the live prices of investment instruments
-        live_prices = trades.drop_duplicates(['TICKER', 'LIVE_PRICE_LIVE_EXCHANGE_RATE'])[['TICKER', 'LIVE_PRICE_LIVE_EXCHANGE_RATE']]
-        live_prices.rename(columns = {'LIVE_PRICE_LIVE_EXCHANGE_RATE': 'LIVE_PRICE'}, inplace = True)
+            # Get the live prices of investment instruments
+            live_prices = trades.drop_duplicates(['TICKER', 'LIVE_PRICE_LIVE_EXCHANGE_RATE'])[['TICKER', 'LIVE_PRICE_LIVE_EXCHANGE_RATE']]
+            live_prices.rename(columns = {'LIVE_PRICE_LIVE_EXCHANGE_RATE': 'LIVE_PRICE'}, inplace = True)
+        else:
+            # Calculate the portfolio value using the value overrides
+            instrument_live_values = override[['TICKER', 'CURRENT_VALUE']]
+            current_values = pd.concat([instrument_live_values, cash_values], ignore_index=True)
+
+            live_prices = override[['TICKER', 'LIVE_PRICE']]
+
+        # Combine investments and cash
+        current_values = pd.concat([instrument_live_values, cash_values], ignore_index=True)
 
         # Append the cash value to the live prices
         cash_row = {
@@ -87,13 +97,11 @@ class PersonalFinanceManager:
             'LIVE_PRICE': 1.0
         }
         live_prices = live_prices.append(cash_row, ignore_index=True)
-
-        # Combine investments and cash
-        current_values = pd.concat([instrument_live_values, cash_values], ignore_index=True)
+        
         net_worth = current_values['CURRENT_VALUE'].sum()
-
+        
         # Get future expenses
-        self.future_expenses = FutureExpenseReader.load(self.future_expenses_file)
+        self.future_expenses = FutureExpenseReader.load(file_name=self.future_expenses_file)
         future_expenses_amount = self.future_expenses['AMOUNT_DKK'].sum()
         
         # Subtract future expenses from cash buffer
