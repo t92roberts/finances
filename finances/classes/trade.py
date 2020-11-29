@@ -41,8 +41,8 @@ class TradeReader:
 
     @staticmethod
     def load(file_name: str) -> pd.DataFrame:
-        df_trades = pd.read_csv(file_name)
-        df_trades.columns = df_trades.columns.str.upper()
+        date_columns = ['DATETIME']
+        df_trades = pd.read_csv(file_name, parse_dates=date_columns)
 
         str_columns = ['DIRECTION', 'ISIN', 'TICKER', 'CURRENCY']
         df_trades.apply(TradeReader.clean, str_columns=str_columns, axis='columns')
