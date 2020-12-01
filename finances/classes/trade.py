@@ -1,5 +1,6 @@
 import pandas as pd
 from yahoo_fin import stock_info
+from datetime import datetime
 
 
 class TradeReader:
@@ -42,7 +43,8 @@ class TradeReader:
     @staticmethod
     def load(file_name: str) -> pd.DataFrame:
         date_columns = ['DATETIME']
-        df_trades = pd.read_csv(file_name, parse_dates=date_columns)
+        date_parser = lambda d: datetime.strptime(d, "%d-%m-%Y %H:%M:%S")
+        df_trades = pd.read_csv(file_name, parse_dates=date_columns, date_parser=date_parser)
 
         str_columns = ['DIRECTION', 'ISIN', 'TICKER', 'CURRENCY']
         df_trades.apply(TradeReader.clean, str_columns=str_columns, axis='columns')

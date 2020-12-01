@@ -20,7 +20,9 @@ class FutureExpenseReader:
     @staticmethod
     def load(file_name: str) -> pd.DataFrame:
         parse_dates = ['DATE']
-        df_future_expenses = pd.read_csv(file_name, parse_dates=parse_dates)
+        date_parser = lambda d: datetime.strptime(d, "%d-%m-%Y")
+        df_future_expenses = pd.read_csv(file_name, parse_dates=parse_dates, date_parser=date_parser)
+
         currencies = df_future_expenses['CURRENCY'].unique()
 
         fx_rates = {'DKK': 1.0}
