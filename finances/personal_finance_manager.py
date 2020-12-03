@@ -64,15 +64,17 @@ class PersonalFinanceManager:
         person = PersonReader.load(file_name=self.person_file)
         transactions = TransactionReader.load(file_name=self.transactions_file, transaction_labeller=self.transaction_labeller, months=self.transactions_months)
 
-        # Get the latest cash balance from the latest transaction
-        person['CASH_BALANCE'] = transactions.iloc[0]['BALANCE']
-        person['CASH_BALANCE_CURRENCY'] = 'DKK'
-
-        # Use the person's cash balance to create a cash value to combine with the investment instruments later
-        cash_values = person.loc[:,('CASH_BALANCE','CASH_BALANCE_CURRENCY')]
-        cash_values.rename(columns = {'CASH_BALANCE_CURRENCY': 'TICKER', 'CASH_BALANCE': 'CURRENT_VALUE'}, inplace = True)
+        print("Override:", override is not None)
 
         if override is None:
+            # Get the latest cash balance from the latest transaction
+            person['CASH_BALANCE'] = transactions.iloc[0]['BALANCE']
+            person['CASH_BALANCE_CURRENCY'] = 'DKK'
+
+            # Use the person's cash balance to create a cash value to combine with the investment instruments later
+            cash_values = person.loc[:,('CASH_BALANCE','CASH_BALANCE_CURRENCY')]
+            cash_values.rename(columns = {'CASH_BALANCE_CURRENCY': 'TICKER', 'CASH_BALANCE': 'CURRENT_VALUE'}, inplace = True)
+
             # Calculate the portfolio value using the trades and fetching live prices
             trades = TradeReader.load(file_name=self.trades_file)
             instrument_live_values = trades.groupby(['TICKER'])['LIVE_VALUE_LIVE_EXCHANGE_RATE'].sum().reset_index()
@@ -82,11 +84,19 @@ class PersonalFinanceManager:
             live_prices = trades.drop_duplicates(['TICKER', 'LIVE_PRICE_LIVE_EXCHANGE_RATE'])[['TICKER', 'LIVE_PRICE_LIVE_EXCHANGE_RATE']]
             live_prices.rename(columns = {'LIVE_PRICE_LIVE_EXCHANGE_RATE': 'LIVE_PRICE'}, inplace = True)
         else:
+            person['CASH_BALANCE'] = override['CASH'].iloc[0]['BALANCE']
+            person['CASH_BALANCE_CURRENCY'] = override['CASH'].iloc[0]['CURRENCY']
+
+            # Use the person's cash balance to create a cash value to combine with the investment instruments later
+            cash_values = person.loc[:,('CASH_BALANCE','CASH_BALANCE_CURRENCY')]
+            cash_values.rename(columns = {'CASH_BALANCE_CURRENCY': 'TICKER', 'CASH_BALANCE': 'CURRENT_VALUE'}, inplace = True)
+
             # Calculate the portfolio value using the value overrides
-            instrument_live_values = override[['TICKER', 'CURRENT_VALUE']]
+            instrument_live_values = override['INSTRUMENTS'][['TICKER', 'CURRENT_VALUE']]
             current_values = pd.concat([instrument_live_values, cash_values], ignore_index=True)
 
-            live_prices = override[['TICKER', 'LIVE_PRICE']]
+            # Get the live prices of investment instruments
+            live_prices = override['INSTRUMENTS'][['TICKER', 'LIVE_PRICE']]
 
         # Combine investments and cash
         current_values = pd.concat([instrument_live_values, cash_values], ignore_index=True)
