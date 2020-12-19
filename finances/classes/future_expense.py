@@ -1,4 +1,4 @@
-from datetime import date
+from datetime import datetime
 
 import pandas as pd
 from yahoo_fin import stock_info
@@ -9,6 +9,9 @@ class FutureExpenseReader:
         amount = row['AMOUNT']
         currency = row['CURRENCY'].upper()
 
+        if row['DATE'] < datetime.today():
+            print('Expense:', row['DESCRIPTION'], 'for', row['AMOUNT'], row['CURRENCY'], 'was due on', row['DATE'].date())
+
         if currency == 'DKK':
             return amount
 
@@ -16,8 +19,10 @@ class FutureExpenseReader:
 
     @staticmethod
     def load(file_name: str) -> pd.DataFrame:
-        df_future_expenses = pd.read_csv(file_name)
-        df_future_expenses.columns = df_future_expenses.columns.str.upper()
+        parse_dates = ['DATE']
+        date_parser = lambda d: datetime.strptime(d, "%d-%m-%Y")
+        df_future_expenses = pd.read_csv(file_name, parse_dates=parse_dates, date_parser=date_parser)
+
         currencies = df_future_expenses['CURRENCY'].unique()
 
         fx_rates = {'DKK': 1.0}

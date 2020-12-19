@@ -1,5 +1,6 @@
-from datetime import date
+from datetime import date, datetime
 from dateutil.relativedelta import relativedelta
+from typing import List
 
 import pandas as pd
 
@@ -21,7 +22,7 @@ def numberOfDays(y: int, m: int) -> int:
 
 class PersonReader:
     @staticmethod
-    def prep_data(row: pd.Series, str_columns: list[str]) -> pd.Series:
+    def prep_data(row: pd.Series, str_columns: List[str]) -> pd.Series:
         for col in row.keys():
             if col in str_columns:
                 row[col] = row[col].upper()
@@ -37,13 +38,10 @@ class PersonReader:
 
     @staticmethod
     def load(file_name: str) -> pd.DataFrame:
-        df_people = pd.read_csv(file_name)
-        df_people.columns = df_people.columns.str.upper()
-
         date_columns = ['DATE_OF_BIRTH']
-        str_columns = ['CASH_BUFFER_CURRENCY']
+        date_parser = lambda d: datetime.strptime(d, "%d-%m-%Y")
 
-        for col in date_columns:
-            df_people[col] = pd.to_datetime(df_people[col], format='%Y-%m-%d')
+        str_columns = ['CASH_BUFFER_CURRENCY']
+        df_people = pd.read_csv(file_name, parse_dates=date_columns, date_parser=date_parser)
         
         return df_people.apply(PersonReader.prep_data, str_columns=str_columns, axis='columns')

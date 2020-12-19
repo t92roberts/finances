@@ -15,9 +15,10 @@ class TransactionReader:
 
     @staticmethod
     def load(file_name: str, transaction_labeller, months: int) -> pd.DataFrame:
-        date_parser = lambda x: datetime.strptime(x, "%d-%m-%Y")
+        date_columns = ['Bogført', 'Rentedato']
+        date_parser = lambda d: datetime.strptime(d, "%d-%m-%Y")
+        df_transactions = pd.read_csv(file_name, delimiter=";", decimal=',', encoding='mbcs', parse_dates=date_columns, date_parser=date_parser, skip_blank_lines=True)
 
-        df_transactions = pd.read_csv(file_name, delimiter=";", decimal=',', encoding='mbcs', parse_dates=['Bogført', 'Rentedato'], date_parser=date_parser, skip_blank_lines=True)
         column_renaming = {
             'Bogført': 'AUTHORISED_DATE',
             'Tekst': 'TEXT',
